@@ -41,8 +41,14 @@ public final class Heading {
         private final boolean initialized;
 
         public Hub(HardwareMap map) {
+            this(map, LOGO, USB);
+        }
+
+        /** For a robot whose Hub is mounted differently from the settings at the top of this file. */
+        public Hub(HardwareMap map, RevHubOrientationOnRobot.LogoFacingDirection logo,
+                   RevHubOrientationOnRobot.UsbFacingDirection usb) {
             imu = map.get(IMU.class, "imu");
-            initialized = imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(LOGO, USB)));
+            initialized = imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(logo, usb)));
         }
 
         @Override
