@@ -140,7 +140,7 @@ public final class StarterRobot {
 
         leftDrive.setDirection(DcMotor.Direction.REVERSE);
         rightDrive.setDirection(DcMotor.Direction.FORWARD);
-        launcher.setDirection(DcMotor.Direction.REVERSE);
+        launcher.setDirection(DcMotor.Direction.FORWARD);
         feederMotor.setDirection(DcMotor.Direction.REVERSE);
         // REV's code runs the agitator at -1, so reversing it lets us use +1 for "feed".
         agitator.setDirection(DcMotorSimple.Direction.REVERSE);
