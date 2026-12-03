@@ -21,12 +21,12 @@ public final class StarterRobot {
         PRACTICE_GOBILDA,  // last season's goBILDA StarterBot: two feeder servos, no intake
         PRACTICE_REV       // last season's REV Starter Bot: Core Hex feeder motor and agitator servo, no intake
     }
-    public static final Robot ROBOT = Robot.PRACTICE_GOBILDA;
+    public static final Robot ROBOT = Robot.BIOBUZZ_GOBILDA;
 
     // THE MENTOR'S SETUP SWITCHES. Programs that move the robot by themselves, or feed balls by
     // themselves, check these first. Leave them false until the matching check has been done.
     // Allows automatic driving and turning. Set after the drive-direction check.
-    public static final boolean MOTION_ENABLED = false;
+    public static final boolean MOTION_ENABLED = true;
     // Allows the camera-aimed programs to run the feeder. Set after shooting has been tested by hand.
     public static final boolean FEED_ENABLED = false;
 
@@ -108,7 +108,7 @@ public final class StarterRobot {
         leftIntakeServo = hardwareMap.get(CRServo.class, "left_intake_servo");
         rightIntakeServo = hardwareMap.get(CRServo.class, "right_intake_servo");
 
-        // The two sides of the drive are mounted as mirror images, so one side is reversed.
+        // Positive power on either side rolls toward the intake end of our robot.
         leftDrive.setDirection(DcMotor.Direction.FORWARD);
         rightDrive.setDirection(DcMotor.Direction.REVERSE);
         rightIntakeServo.setDirection(DcMotorSimple.Direction.REVERSE);

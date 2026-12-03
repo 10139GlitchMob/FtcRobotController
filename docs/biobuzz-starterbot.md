@@ -43,7 +43,8 @@ configuration exactly.
 | Ticks per inch to start from | 45.28 | 45.28 | 44.56 |
 
 All three also use `imu` (the Control Hub's heading sensor) and, for camera programs,
-`Webcam 1`. These are each vendor's starting values, not measurements of our robots.
+`Webcam 1`. The BIOBUZZ drive directions reflect the team's wheel test with the
+intake end as the front. The launcher and ticks-per-inch values are starting points.
 goBILDA's example code is kept unchanged under `vendor/gobilda/`.
 
 ## Settings and where they live
@@ -58,7 +59,7 @@ A value used by one class lives in that class. A value several classes need live
 | `FEED_ENABLED` | `StarterRobot` | Shooting has been tested by hand. Camera-aimed feeding is off until then. |
 | `LAUNCHER_SPEED`, `LAUNCHER_SPEED_TOLERANCE`, `LAUNCHER_P`, `LAUNCHER_F` | `StarterRobot` | Meeting 13, or if the vendor values are clearly wrong. |
 | `LOGO`, `USB`, `MOUNTING_CONFIRMED` | `Heading` | The Hub's real mounting has been checked (below). Re-check after changing robots. |
-| `TICKS_PER_INCH_BIOBUZZ_GOBILDA`, `_PRACTICE_GOBILDA`, `_PRACTICE_REV` (one per robot), drive and turn gains, `DRIVE_POWER`, `TURN_POWER`, `COMMAND_TIMEOUT_SECONDS` | `Drive` | Meetings 5 and 10. |
+| `TICKS_PER_INCH_BIOBUZZ_GOBILDA`, `_PRACTICE_GOBILDA`, `_PRACTICE_REV` (one per robot), drive and turn gains, `DRIVE_POWER`, `AUTOMATIC_TURN_POWER`, `COMMAND_TIMEOUT_SECONDS` | `Drive` | Meetings 5 and 10. |
 | Aim gain, maximum turn power, tolerance, `OFFSET_DEGREES` | `TagCamera` | Aiming wobbles, is slow, or shots land to one side. |
 | `RANGE_INCHES`, `SPEED_TICKS_PER_SECOND`, tuner step, cap and tap length, `USE_CAMERA` | `ShooterCalibration` | Meeting 5, and again for each new robot or target. |
 | `FEED_SECONDS` | `ShotTimer` | Meeting 12. |

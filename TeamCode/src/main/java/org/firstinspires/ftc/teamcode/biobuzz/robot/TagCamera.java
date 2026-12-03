@@ -50,7 +50,16 @@ public final class TagCamera implements AutoCloseable {
                 .setOutputUnits(DistanceUnit.INCH, AngleUnit.DEGREES).build();
         camera = new VisionPortal.Builder()
                 .setCamera(map.get(WebcamName.class, "Webcam 1"))
+                // Use the FTC SDK's built-in calibration for the Logitech C270 at 640x480.
                 .setCameraResolution(new Size(640, 480)).addProcessor(tags).build();
+    }
+
+    public VisionPortal.CameraState cameraState() {
+        return camera.getCameraState();
+    }
+
+    public float framesPerSecond() {
+        return camera.getFps();
     }
 
     public void setTarget(String name) {
@@ -93,7 +102,7 @@ public final class TagCamera implements AutoCloseable {
             // A nanosecond is one billionth of a second.
             ageSeconds = (now - target.frameAcquisitionNanoTime) / 1e9;
         }
-        fresh = camera.getCameraState() == VisionPortal.CameraState.STREAMING
+        fresh = cameraState() == VisionPortal.CameraState.STREAMING
                 && usable(bearing, range, ageSeconds);
         boolean within = aimRequested && fresh && Math.abs(bearing - OFFSET_DEGREES) <= TOLERANCE_DEGREES;
         aligned = onTarget.longEnough(now / 1e9, within, ALIGNED_SECONDS);

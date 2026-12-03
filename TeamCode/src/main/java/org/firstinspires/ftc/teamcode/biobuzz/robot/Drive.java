@@ -55,6 +55,10 @@ public final class Drive {
     public static final double DISTANCE_PROPORTIONAL_GAIN = 0.06;
     public static final double DRIVE_POWER = 0.2;
     public static final double TURN_POWER = 0.18;
+    // The BIOBUZZ drivetrain needs more power for a timed, in-place turn.
+    private static final double AUTOMATIC_TURN_POWER = StarterRobot.pick(0.30, TURN_POWER, TURN_POWER);
+    // Keep the BIOBUZZ wheels moving through the last few degrees outside the heading tolerance.
+    private static final double MINIMUM_AUTOMATIC_TURN_POWER = StarterRobot.pick(0.18, 0.0, 0.0);
     // A drive or turn that has not finished after this long stops with a FAULT.
     public static final double COMMAND_TIMEOUT_SECONDS = 4.0;
     // The robot must stay inside its tolerance this long before a command counts as DONE.
@@ -80,7 +84,7 @@ public final class Drive {
     private boolean turning;
     private double goalHeading;
     private double commandStartedSeconds;
-    private double maximumDrivePower;
+    private double maximumCommandPower;
     private Result result = Result.DONE;
     private final HeldFor arrived = new HeldFor();
     private String reason = "";
@@ -140,7 +144,7 @@ public final class Drive {
 
     /** Start once. Positive degrees turn right (clockwise); negative degrees turn left. */
     public void turnDegrees(double degrees, double now) {
-        begin(0, TURN_POWER, now);
+        begin(0, AUTOMATIC_TURN_POWER, now);
         if (result == Result.FAULT) {
             return;
         }
@@ -154,7 +158,7 @@ public final class Drive {
 
     /** Start once. Turn the shortest way to face this heading (the autonomous uses it to turn back). */
     public void turnToHeading(double heading, double now) {
-        begin(0, TURN_POWER, now);
+        begin(0, AUTOMATIC_TURN_POWER, now);
         if (result == Result.FAULT) {
             return;
         }
@@ -181,7 +185,7 @@ public final class Drive {
         turning = false;
         goalHeading = headingSensor.degrees();
         commandStartedSeconds = now;
-        maximumDrivePower = requestedPower;
+        maximumCommandPower = requestedPower;
         arrived.reset();
         reason = "";
         result = Result.RUNNING;
@@ -221,7 +225,8 @@ public final class Drive {
 
         double turnPower;
         if (turning) {
-            turnPower = Heading.correction(goalHeading, yaw, TURN_PROPORTIONAL_GAIN, TURN_POWER);
+            turnPower = Heading.correction(goalHeading, yaw, TURN_PROPORTIONAL_GAIN, maximumCommandPower);
+            turnPower = Math.copySign(Math.max(Math.abs(turnPower), MINIMUM_AUTOMATIC_TURN_POWER), turnPower);
         } else {
             turnPower = Heading.correction(goalHeading, yaw,
                     HEADING_HOLD_PROPORTIONAL_GAIN, MAXIMUM_HEADING_CORRECTION_POWER);
@@ -249,7 +254,7 @@ public final class Drive {
             return 0;
         }
         double requestedPower = errorInches * DISTANCE_PROPORTIONAL_GAIN;
-        return Math.max(-maximumDrivePower, Math.min(maximumDrivePower, requestedPower));
+        return Math.max(-maximumCommandPower, Math.min(maximumCommandPower, requestedPower));
     }
 
     public void stop() {

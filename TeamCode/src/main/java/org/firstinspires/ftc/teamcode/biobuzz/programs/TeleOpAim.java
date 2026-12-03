@@ -44,7 +44,8 @@ public class TeleOpAim extends OpMode {
         telemetry.addData("Alliance", selection.allianceLabel());
         telemetry.addData("Cell", selection.cellLabel());
         telemetry.addData("Target", selection.targetName());
-        telemetry.addData("Target visible / fresh", aim.fresh);
+        telemetry.addData("Camera / FPS", "%s / %.1f", aim.cameraState(), aim.framesPerSecond());
+        telemetry.addData("Selected tag visible / fresh", "%s / %s", aim.target != null, aim.fresh);
     }
 
     @Override
@@ -60,7 +61,8 @@ public class TeleOpAim extends OpMode {
         if (!selection.ready()) {
             telemetry.addLine("No target selected: Stop and INIT to select alliance/cell.");
         }
-        telemetry.addData("Fresh / aligned", "%s / %s", aim.fresh, aim.aligned);
+        telemetry.addData("Aligned / range covered by speed table", "%s / %s",
+                aim.aligned, ShooterCalibration.covers(aim.range));
         telemetry.addData("Bearing degrees / camera XY range inches", "%.1f / %.1f", aim.bearing, aim.range);
         telemetry.addData("Frame age seconds", aim.ageSeconds);
         telemetry.addData("Motion / feed enabled", "%s / %s", StarterRobot.MOTION_ENABLED, StarterRobot.FEED_ENABLED);

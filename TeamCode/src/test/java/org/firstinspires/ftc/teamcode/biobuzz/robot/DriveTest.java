@@ -54,6 +54,33 @@ public class DriveTest {
     }
 
     @Test
+    public void turnCorrectsSmallErrorsAndCutsPowerInsideTolerance() {
+        TestHardware.Motor left = new TestHardware.Motor();
+        TestHardware.Motor right = new TestHardware.Motor();
+        TestHardware.FakeHeading heading = new TestHardware.FakeHeading();
+        Drive drive = new Drive(TestHardware.robot(left, right), heading);
+        double expectedPower = StarterRobot.pick(0.18, 3.1 * Drive.TURN_PROPORTIONAL_GAIN,
+                3.1 * Drive.TURN_PROPORTIONAL_GAIN);
+        drive.turnDegrees(90, 0);
+
+        heading.value = 86.9;
+        drive.update(0.1);
+        assertEquals(expectedPower, left.power, 1e-9);
+        assertEquals(-expectedPower, right.power, 1e-9);
+
+        heading.value = 93.1;
+        drive.update(0.2);
+        assertEquals(-expectedPower, left.power, 1e-9);
+        assertEquals(expectedPower, right.power, 1e-9);
+
+        heading.value = 89;
+        assertEquals(Drive.Result.RUNNING, drive.update(0.3));
+        assertEquals(0, left.power, 0);
+        assertEquals(0, right.power, 0);
+        assertEquals(Drive.Result.DONE, drive.update(0.6));
+    }
+
+    @Test
     public void turnsUseHeadingAndSensorLossStopsMotion() {
         TestHardware.Motor l=new TestHardware.Motor(),r=new TestHardware.Motor();TestHardware.FakeHeading h=new TestHardware.FakeHeading();
         Drive d=new Drive(TestHardware.robot(l,r),h);

@@ -20,10 +20,10 @@ public final class Heading {
     // match, do the turn-by-hand check in the docs, and only then set MOUNTING_CONFIRMED to true.
     // Programs that drive by themselves stay still until it is true.
     public static final RevHubOrientationOnRobot.LogoFacingDirection LOGO =
-            RevHubOrientationOnRobot.LogoFacingDirection.UP;
+            RevHubOrientationOnRobot.LogoFacingDirection.RIGHT;
     public static final RevHubOrientationOnRobot.UsbFacingDirection USB =
-            RevHubOrientationOnRobot.UsbFacingDirection.FORWARD;
-    public static final boolean MOUNTING_CONFIRMED = false;
+            RevHubOrientationOnRobot.UsbFacingDirection.UP;
+    public static final boolean MOUNTING_CONFIRMED = true;
 
     /**
      * Anything that can report a heading. An interface is a promise that an object has this method.
