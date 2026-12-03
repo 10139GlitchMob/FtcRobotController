@@ -63,6 +63,12 @@ public class TeleOpAim extends OpMode {
         }
         telemetry.addData("Aligned / range covered by speed table", "%s / %s",
                 aim.aligned, ShooterCalibration.covers(aim.range));
+        telemetry.addData("Aim held / bearing error degrees", "%s / %.2f",
+                gamepad1.a, aim.bearing - TagCamera.OFFSET_DEGREES);
+        String tableProblem = ShooterCalibration.tableProblem();
+        if (!tableProblem.isEmpty()) {
+            telemetry.addData("Speed table problem", tableProblem);
+        }
         telemetry.addData("Bearing degrees / camera XY range inches", "%.1f / %.1f", aim.bearing, aim.range);
         telemetry.addData("Frame age seconds", aim.ageSeconds);
         telemetry.addData("Motion / feed enabled", "%s / %s", StarterRobot.MOTION_ENABLED, StarterRobot.FEED_ENABLED);

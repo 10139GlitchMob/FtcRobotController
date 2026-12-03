@@ -121,6 +121,10 @@ public final class TagCamera implements AutoCloseable {
         }
         // arcadeDrive: positive rotate turns right. The camera's positive bearing is to the left.
         double errorDegrees = bearingDegrees - goalDegrees;
+        // Hold still while the bearing is inside the alignment window.
+        if (Math.abs(errorDegrees) <= TOLERANCE_DEGREES) {
+            return 0;
+        }
         double requestedPower = -errorDegrees * TURN_PROPORTIONAL_GAIN;
         return Math.max(-MAXIMUM_TURN_POWER, Math.min(MAXIMUM_TURN_POWER, requestedPower));
     }

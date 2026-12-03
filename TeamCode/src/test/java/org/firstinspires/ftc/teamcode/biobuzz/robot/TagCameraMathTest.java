@@ -10,6 +10,9 @@ public class TagCameraMathTest {
         assertTrue("right target requires right turn", TagCamera.turnPower(-10, 0) > 0);
         assertTrue("saturation", TagCamera.turnPower(100, 0) == -TagCamera.MAXIMUM_TURN_POWER);
         assertTrue("camera offset", TagCamera.turnPower(5, 5) == 0);
+        assertEquals("no turn at the lower edge of the alignment window", 0, TagCamera.turnPower(3, 5), 0);
+        assertEquals("no turn at the upper edge of the alignment window", 0, TagCamera.turnPower(7, 5), 0);
+        assertEquals("no turn inside the alignment window", 0, TagCamera.turnPower(6, 5), 0);
         assertTrue("nonfinite pose", TagCamera.turnPower(Double.NaN, 0) == 0);
     }
 

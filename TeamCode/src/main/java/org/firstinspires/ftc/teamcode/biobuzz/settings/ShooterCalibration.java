@@ -24,8 +24,8 @@ public final class ShooterCalibration {
     // Copy rows from the shooting worksheet: closest range first, one speed per range.
     // Example shape only (these are NOT measurements): {36, 44, 52} and {1100, 1175, 1250}.
     // Measure again whenever the robot, launcher, camera mount, or target changes.
-    public static final double[] RANGE_INCHES = {};
-    public static final double[] SPEED_TICKS_PER_SECOND = {};
+    public static final double[] RANGE_INCHES = {52.7, 55.6, 59.2, 68.7, 77, 85};
+    public static final double[] SPEED_TICKS_PER_SECOND = {1325, 1275, 1325, 1425, 1575, 1675};
 
     /** Launcher speed for this camera range from our table. NaN (Not a Number) means "do not shoot". */
     public static double speedFor(double range) {

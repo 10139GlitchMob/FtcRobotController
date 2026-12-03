@@ -28,7 +28,7 @@ public final class StarterRobot {
     // Allows automatic driving and turning. Set after the drive-direction check.
     public static final boolean MOTION_ENABLED = true;
     // Allows the camera-aimed programs to run the feeder. Set after shooting has been tested by hand.
-    public static final boolean FEED_ENABLED = false;
+    public static final boolean FEED_ENABLED = true;
 
     // NUMBERS THAT DEPEND ON THE ROBOT AND ARE USED BY MORE THAN ONE CLASS. Each line lists the value for
     // BIOBUZZ_GOBILDA, PRACTICE_GOBILDA, PRACTICE_REV in that order.
@@ -112,7 +112,7 @@ public final class StarterRobot {
         leftDrive.setDirection(DcMotor.Direction.FORWARD);
         rightDrive.setDirection(DcMotor.Direction.REVERSE);
         rightIntakeServo.setDirection(DcMotorSimple.Direction.REVERSE);
-        windmillServo.setDirection(DcMotorSimple.Direction.REVERSE);
+        windmillServo.setDirection(DcMotorSimple.Direction.FORWARD);
         intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
