@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.Range;
 
 @TeleOp(name = "Parker TeleOp", group = "BIOBUZZ")
+@Disabled
 public class mainTele extends OpMode {
 
     DcMotor backLeft;

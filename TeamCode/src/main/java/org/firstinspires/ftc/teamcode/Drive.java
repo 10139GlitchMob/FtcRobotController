@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
 @TeleOp(name = "Parker's drive", group = "BIOBUZZ")
+@Disabled
 public class Drive extends LinearOpMode {
     @Override
     public void runOpMode() throws InterruptedException {
