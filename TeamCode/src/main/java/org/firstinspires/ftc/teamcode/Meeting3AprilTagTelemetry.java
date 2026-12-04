@@ -18,17 +18,18 @@ import java.util.List;
 public class Meeting3AprilTagTelemetry extends LinearOpMode {
     @Override
     public void runOpMode() throws InterruptedException {
+        DcMotor rightMotor = hardwareMap.get(DcMotor.class, "rightDrive");
+        DcMotor leftMotor = hardwareMap.get(DcMotor.class, "leftDrive");
+
         // SETUP: the configured webcam name must match exactly.
         AprilTagProcessor tags = AprilTagProcessor.easyCreateWithDefaults();
         VisionPortal camera = VisionPortal.easyCreateWithDefaults(
                 hardwareMap.get(WebcamName.class, "Webcam 1"), tags);
-        DcMotor rightMotor = hardwareMap.get(DcMotor.class, "rightDrive");
-        rightMotor.setPower(0.0);
-        DcMotor leftMotor = hardwareMap.get(DcMotor.class, "leftDrive");
-        leftMotor.setPower(0);
 
         // The finally block releases the camera even if we Stop during INIT.
         try {
+            rightMotor.setPower(0);
+            leftMotor.setPower(0);
             telemetry.addLine("Camera opening. Press Start when ready.");
             telemetry.update();
             waitForStart();
@@ -39,19 +40,15 @@ public class Meeting3AprilTagTelemetry extends LinearOpMode {
                 telemetry.addData("Detections", detections.size());
                 if (detections.isEmpty()) {
                     telemetry.addLine("No tags visible yet.");
-                    rightMotor.setPower(0);
-                    leftMotor.setPower(0);
                 }
 
+                // Start stopped each loop. Only a tag with a usable pose in range can request motion.
+                double drivePower = 0;
                 // READ: single tags and clusters share the same pose fields.
                 for (AprilTagDetection detection : detections) {
                     if (detection.ftcPose != null) {
                         if (detection.ftcPose.range > 32 && detection.ftcPose.range < 64) {
-                            rightMotor.setPower(2.5);
-                            leftMotor.setPower(-2.5);
-                        } else {
-                            rightMotor.setPower(0);
-                            leftMotor.setPower(0);
+                            drivePower = 1;
                         }
 
                         // SHOW: default units are inches and degrees.
@@ -68,24 +65,15 @@ public class Meeting3AprilTagTelemetry extends LinearOpMode {
                     } else {
                         telemetry.addLine("Tag seen; no distance. Check tag library/size.");
                     }
-
-                    /*
-                    if (detection.ftcPose.range < 32) {
-                        rightMotor.setPower(5);
-                        leftMotor.setPower(-5);
-                    } else if (detection.ftcPose == null) {
-                        rightMotor.setPower(0);
-                        leftMotor.setPower(0);
-                    } else {
-                        rightMotor.setPower(0);
-                        leftMotor.setPower(0);
-                    }
-                    */
                 }
+                rightMotor.setPower(drivePower);
+                leftMotor.setPower(-drivePower);
                 telemetry.update();
                 sleep(50);
             }
         } finally {
+            rightMotor.setPower(0);
+            leftMotor.setPower(0);
             camera.close();
         }
     }

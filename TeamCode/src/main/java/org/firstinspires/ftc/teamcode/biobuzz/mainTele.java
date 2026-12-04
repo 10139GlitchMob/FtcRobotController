@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.biobuzz;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -38,8 +39,6 @@ public class mainTele extends OpMode {
         double rotate = gamepad1.left_stick_y;
         double drive = gamepad1.right_stick_x;
         double intakePower = gamepad1.right_trigger;
-        boolean leftIntakeRunning;
-        boolean rightIntakeRunning;
         boolean windmillRunning;
         double launcherPower = gamepad1.left_trigger;
 
@@ -52,25 +51,12 @@ public class mainTele extends OpMode {
                 launcherPower * extraKeys.currentMaxLauncherSpeed, -1.0, 1.0);
         robot.launcher.setPower(finalLauncherPower);
 
-        if (gamepad1.left_bumper) {
-            leftIntakeRunning = true;
-            robot.leftIntake.setPower(-1);
-            robot.rightIntake.setPower(1);
-        } else {
-            leftIntakeRunning = false;
-            robot.leftIntake.setPower(0);
-            robot.rightIntake.setPower(0);
-        }
-
-        if (gamepad1.right_bumper) {
-            rightIntakeRunning = true;
-            robot.rightIntake.setPower(-1);
-            robot.leftIntake.setPower(1);
-        } else {
-            rightIntakeRunning = false;
-            robot.rightIntake.setPower(0);
-            robot.leftIntake.setPower(0);
-        }
+        // Opposing commands cancel when both bumpers are held.
+        boolean leftBumper = gamepad1.left_bumper;
+        boolean rightBumper = gamepad1.right_bumper;
+        double leftServoPower = (rightBumper ? 1 : 0) - (leftBumper ? 1 : 0);
+        robot.leftIntake.setPower(leftServoPower);
+        robot.rightIntake.setPower(-leftServoPower);
 
         if (gamepad1.a) {
             windmillRunning = true;
@@ -88,7 +74,7 @@ public class mainTele extends OpMode {
         }
 
         updateTelemetry(rotate, drive, intakePower,
-                leftIntakeRunning, rightIntakeRunning, windmillRunning);
+                leftServoPower < 0, leftServoPower > 0, windmillRunning);
     }
 
     private void extraControls() {
