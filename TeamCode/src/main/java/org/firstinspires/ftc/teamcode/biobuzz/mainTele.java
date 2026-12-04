@@ -17,7 +17,6 @@ public class mainTele extends OpMode {
     CRServo rightIntake;
     CRServo windmill;
 
-
     robotHardware robot = new robotHardware();
 
     // EXTRA CONTROLS
@@ -25,9 +24,8 @@ public class mainTele extends OpMode {
     extraControlKeys extraKeys = new extraControlKeys();
     boolean lastChangedMode = true; // prevents rapid cycling
 
-
+    @Override
     public void init() {
-
         robot.init(hardwareMap);
 
         extraKeys.chosenGamepad = gamepad1;
@@ -35,7 +33,6 @@ public class mainTele extends OpMode {
 
     @Override
     public void loop() {
-
         // The rotate was driving and the drive was rotating, so it's now flipped.
         double rotate = gamepad1.left_stick_y;
         double drive = gamepad1.right_stick_x;
@@ -45,22 +42,19 @@ public class mainTele extends OpMode {
         boolean windmillRunning;
         double launcherPower = gamepad1.left_trigger;
 
-
         double finalRotatePower = Range.clip(rotate * extraKeys.currentMaxDrivingSpeed, -1.0, 1.0);
         double finalDrivePower = Range.clip(drive * extraKeys.currentMaxDrivingSpeed, -1.0, 1.0);
-        robot.backLeft.setPower(((1.5*finalDrivePower) - (finalRotatePower)));
-        robot.backRight.setPower(((1.5*finalDrivePower) + (finalRotatePower)));
+        robot.backLeft.setPower(1.5 * finalDrivePower - finalRotatePower);
+        robot.backRight.setPower(1.5 * finalDrivePower + finalRotatePower);
         robot.intake.setPower(intakePower);
-        double finalLauncherPower = Range.clip(launcherPower * extraKeys.currentMaxLauncherSpeed, -1.0, 1.0);
+        double finalLauncherPower = Range.clip(
+                launcherPower * extraKeys.currentMaxLauncherSpeed, -1.0, 1.0);
         robot.launcher.setPower(finalLauncherPower);
-
-
 
         if (gamepad1.left_bumper) {
             leftIntakeRunning = true;
             robot.leftIntake.setPower(-1);
             robot.rightIntake.setPower(1);
-
         } else {
             leftIntakeRunning = false;
             robot.leftIntake.setPower(0);
@@ -88,33 +82,24 @@ public class mainTele extends OpMode {
             robot.windmill.setPower(0);
         }
 
-
-
         if (extraKeys.usingExtraControls) {
             extraControls();
         }
 
-
-        updateTelemetry(rotate, drive, intakePower, leftIntakeRunning, rightIntakeRunning, windmillRunning);
-
-
-
-
+        updateTelemetry(rotate, drive, intakePower,
+                leftIntakeRunning, rightIntakeRunning, windmillRunning);
     }
 
     private void extraControls() {
-
         modeChanging();
         if (currentMode == extraControlKeys.ControlModes.DRIVING) {
             drivingSpeedChanging();
         } else {
             launcherSpeedChanging();
         }
-
     }
 
     private void modeChanging() {
-
         boolean currentChangeMode = extraKeys.changeMode(); // checks if it's pressed right now
 
         // CHANGE MODE
@@ -123,18 +108,15 @@ public class mainTele extends OpMode {
         }
 
         lastChangedMode = currentChangeMode;
-
     }
 
     private void drivingSpeedChanging() {
-
         if (extraKeys.increaseMotorSpeed()) {
             double newSpeed = extraKeys.currentMaxDrivingSpeed + extraKeys.motorSpeedStep;
             if (newSpeed <= extraKeys.maximumMotorSpeed && !extraKeys.changing) {
                 extraKeys.changing = true;
                 extraKeys.currentMaxDrivingSpeed = newSpeed;
             }
-
         } else if (extraKeys.decreaseMotorSpeed()) {
             double newSpeed = extraKeys.currentMaxDrivingSpeed - extraKeys.motorSpeedStep;
             if (newSpeed >= extraKeys.minimumMotorSpeed && !extraKeys.changing) {
@@ -144,11 +126,9 @@ public class mainTele extends OpMode {
         } else {
             extraKeys.changing = false;
         }
-
     }
 
     private void launcherSpeedChanging() {
-
         if (extraKeys.increaseMotorSpeed()) {
             double newSpeed = extraKeys.currentMaxLauncherSpeed + extraKeys.motorSpeedStep;
             if (newSpeed <= extraKeys.maximumMotorSpeed && !extraKeys.changing) {
@@ -164,10 +144,11 @@ public class mainTele extends OpMode {
         } else {
             extraKeys.changing = false;
         }
-
     }
 
-    private void updateTelemetry(double rotate, double drive, double intakePower, boolean leftIntakeRunning, boolean rightIntakeRunning, boolean windmillRunning) {
+    private void updateTelemetry(double rotate, double drive, double intakePower,
+                                 boolean leftIntakeRunning, boolean rightIntakeRunning,
+                                 boolean windmillRunning) {
         telemetry.addData("rotate: ", rotate);
         telemetry.addData("drive: ", drive);
         telemetry.addData("intake: ", intakePower);

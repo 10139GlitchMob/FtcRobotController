@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode;
 
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -17,7 +16,7 @@ public class Drive extends LinearOpMode {
         rightMotor.setPower(0.0);
         leftMotor.setPower(0.0);
         flyServo.setPower(0.0);
-        double Boost = 1;
+        double boost = 1;
 
         telemetry.addData("Current mode", rightMotor.getMode());
         telemetry.addLine("Ready. Check the supported robot before Start.");
@@ -27,13 +26,13 @@ public class Drive extends LinearOpMode {
 
         while (opModeIsActive()) {
             // gamepad1 is inherited from the FTC SDK's OpMode class.
-            if (gamepad1.left_bumper){
-                Boost = 3;
+            if (gamepad1.left_bumper) {
+                boost = 3;
             } else {
-                Boost = 1;
+                boost = 1;
             }
-            leftMotor.setPower(Boost*(-gamepad1.left_stick_y + gamepad1.right_stick_x));
-            rightMotor.setPower(Boost*(gamepad1.left_stick_y + gamepad1.right_stick_x));
+            leftMotor.setPower(boost * (-gamepad1.left_stick_y + gamepad1.right_stick_x));
+            rightMotor.setPower(boost * (gamepad1.left_stick_y + gamepad1.right_stick_x));
 
             telemetry.addData("X held", gamepad1.x);
             telemetry.update();
@@ -42,6 +41,5 @@ public class Drive extends LinearOpMode {
         rightMotor.setPower(0.0);
         leftMotor.setPower(0.0);
         flyServo.setPower(0.0);
-
     }
 }

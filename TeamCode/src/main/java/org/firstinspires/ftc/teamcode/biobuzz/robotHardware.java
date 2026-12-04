@@ -16,7 +16,6 @@ public class robotHardware {
     public CRServo windmill;
 
     public void init(HardwareMap hwMap) {
-
         backLeft = hwMap.get(DcMotor.class, "left_drive");
         backRight = hwMap.get(DcMotor.class, "right_drive");
         intake = hwMap.get(DcMotor.class, "intake");
@@ -41,8 +40,6 @@ public class robotHardware {
 
         backLeft.setPower(0.0);
         backRight.setPower(0.0);
-
     }
 
 }
-

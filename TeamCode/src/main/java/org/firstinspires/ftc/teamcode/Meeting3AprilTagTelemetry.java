@@ -9,6 +9,7 @@ import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
+
 import java.util.List;
 
 @TeleOp(name = "M3 AprilTag Telemetry", group = "Lessons")
@@ -23,7 +24,7 @@ public class Meeting3AprilTagTelemetry extends LinearOpMode {
                 hardwareMap.get(WebcamName.class, "Webcam 1"), tags);
         DcMotor rightMotor = hardwareMap.get(DcMotor.class, "rightDrive");
         rightMotor.setPower(0.0);
-        DcMotor leftMotor = hardwareMap.get(DcMotor.class,"leftDrive");
+        DcMotor leftMotor = hardwareMap.get(DcMotor.class, "leftDrive");
         leftMotor.setPower(0);
 
         // The finally block releases the camera even if we Stop during INIT.
@@ -45,7 +46,6 @@ public class Meeting3AprilTagTelemetry extends LinearOpMode {
                 // READ: single tags and clusters share the same pose fields.
                 for (AprilTagDetection detection : detections) {
                     if (detection.ftcPose != null) {
-
                         if (detection.ftcPose.range > 32 && detection.ftcPose.range < 64) {
                             rightMotor.setPower(2.5);
                             leftMotor.setPower(-2.5);
@@ -69,17 +69,18 @@ public class Meeting3AprilTagTelemetry extends LinearOpMode {
                         telemetry.addLine("Tag seen; no distance. Check tag library/size.");
                     }
 
-                    /*if (detection.ftcPose.range < 32) {
+                    /*
+                    if (detection.ftcPose.range < 32) {
                         rightMotor.setPower(5);
                         leftMotor.setPower(-5);
                     } else if (detection.ftcPose == null) {
                         rightMotor.setPower(0);
-                        leftMotor.setPower (0);
+                        leftMotor.setPower(0);
                     } else {
                         rightMotor.setPower(0);
-                        leftMotor.setPower (0);
-                    }*/
-
+                        leftMotor.setPower(0);
+                    }
+                    */
                 }
                 telemetry.update();
                 sleep(50);
