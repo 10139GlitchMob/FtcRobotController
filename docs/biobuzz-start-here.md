@@ -70,6 +70,10 @@ table and the normal launcher speed otherwise. If the tag is missing, line up by
 hand before holding both buttons. Release either button to stop feeding. Switching
 between camera speed and the preset restarts the one-second shot hold.
 
+Hold **B** to reverse the windmill and clear a jam. Hold the **left trigger** as well
+if you also want to reverse the intake. While B is held, the launcher stops and
+the shot hold resets.
+
 **Autonomous Route (INIT)** — Choose your alliance and either cell, then press **A** for
 Leave or **B** for Leave + Park. Both defaults use the same [starting pose for your
 alliance](biobuzz-starterbot.md#default-autonomous-routes). For a route with an

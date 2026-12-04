@@ -61,9 +61,11 @@ public class TeleOpAim extends OpMode {
     @Override
     public void loop() {
         boolean aimHeld = gamepad1.a;
-        boolean spinRequested = gamepad1.right_bumper;
+        boolean spinHeld = gamepad1.right_bumper;
+        boolean reverseWindmill = gamepad1.b && robot.windmillServo != null;
+        boolean spinRequested = spinHeld && !reverseWindmill;
         // Change cells only with aim and launch released. A blocked press must be released/repressed.
-        selection.update(gamepad1, !aimHeld && !spinRequested);
+        selection.update(gamepad1, !aimHeld && !spinHeld);
         aim.setTarget(selection.targetName());
         aim.update(aimHeld);
         double tableSpeed = ShooterCalibration.speedFor(aim.range);
@@ -83,7 +85,7 @@ public class TeleOpAim extends OpMode {
         // With a usable tag, wait for alignment or let the driver's held shot proceed at the limit.
         boolean readyToFeed = feedDelayDone && (!aim.fresh || aim.aligned || aimTimedOut);
         updateDriving(aimHeld, aimTimedOut);
-        updateLauncherAndIntake(aimHeld, spinRequested, wantedSpeed, readyToFeed);
+        updateLauncherAndIntake(aimHeld, spinRequested, wantedSpeed, readyToFeed, reverseWindmill);
         showSelection();
         telemetry.addLine("Alliance locked. Release A/right bumper, then D-pad UP/DOWN to choose next cell.");
         if (!selection.ready()) {
@@ -104,6 +106,7 @@ public class TeleOpAim extends OpMode {
         telemetry.addData("Motion / feed enabled", "%s / %s", StarterRobot.MOTION_ENABLED, StarterRobot.FEED_ENABLED);
         telemetry.addData("Controls", "A aims, RB spins, hold A + RB for %.1f s to feed",
                 ShooterCalibration.TELEOP_FEED_DELAY_SECONDS);
+        telemetry.addData("Hold B to reverse windmill", reverseWindmill ? "Reversing" : "Released");
     }
 
     private void updateDriving(boolean aimHeld, boolean aimTimedOut) {
@@ -117,7 +120,7 @@ public class TeleOpAim extends OpMode {
     }
 
     private void updateLauncherAndIntake(boolean aimHeld, boolean spinRequested, double wantedSpeed,
-                                         boolean readyToFeed) {
+                                         boolean readyToFeed, boolean reverseWindmill) {
         if (spinRequested) {
             robot.setLauncherSpeed(wantedSpeed);
         } else {
@@ -126,9 +129,9 @@ public class TeleOpAim extends OpMode {
         double speed = robot.launcher.getVelocity();
         boolean speedReady = robot.launcherAtSpeed(wantedSpeed);
         boolean feed = readyToFeed && speedReady;
-        robot.setFeederRunning(feed);
+        robot.setFeederRunning(feed, reverseWindmill);
         double intakePower = gamepad1.right_trigger - gamepad1.left_trigger;
-        if (aimHeld) {
+        if (aimHeld && !reverseWindmill) {
             // During aiming, the intake helps only when feeding is permitted.
             intakePower = 0;
             if (feed) {

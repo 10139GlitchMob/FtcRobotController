@@ -43,6 +43,10 @@ public class StarterRobotTest {
         robot.setFeederRunning(true);
         robot.setFeederRunning(false);
         assertTrue("releasing feed stops only the feeder", feeder.power == 0 && wheel.requestedSpeed == StarterRobot.LAUNCHER_SPEED);
+        robot.setFeederRunning(true, true);
+        assertEquals("windmill reverse overrides feeding", -1, feeder.power, 0);
+        robot.setFeederRunning(false);
+        assertEquals("releasing reverse stops the windmill", 0, feeder.power, 0);
         robot.setLauncherSpeed(0);
         assertTrue("releasing spin requests zero velocity", wheel.requestedSpeed == 0);
         robot.setLauncherSpeed(StarterRobot.LAUNCHER_SPEED);
@@ -63,6 +67,9 @@ public class StarterRobotTest {
         practice.setLauncherSpeed(900);
         practice.setFeederRunning(true);
         assertTrue("both feeders run together", wheel.requestedSpeed == 900 && feederA.power == 1 && feederB.power == 1);
+        practice.setFeederRunning(true, true);
+        assertTrue("reverse is limited to the windmill", feederA.power == 0 && feederB.power == 0);
+        practice.setFeederRunning(true);
         practice.stop();
         assertTrue("Stop zeros both feeders", wheel.requestedSpeed == 0 && feederA.power == 0 && feederB.power == 0);
 

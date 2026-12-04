@@ -249,11 +249,13 @@ public final class StarterRobot {
 
     /** Push balls into the launcher wheel with whichever feeder parts this robot has. */
     public void setFeederRunning(boolean running) {
-        double power = 0;
-        if (running) {
-            power = 1;
-        }
-        setPower(windmillServo, power);
+        setFeederRunning(running, false);
+    }
+
+    /** Reverse only the BIOBUZZ windmill when clearing a jam. Reverse wins over forward feed. */
+    public void setFeederRunning(boolean running, boolean reverseWindmill) {
+        double power = running && !reverseWindmill ? 1 : 0;
+        setPower(windmillServo, reverseWindmill ? -1 : power);
         setPower(leftFeeder, power);
         setPower(rightFeeder, power);
         setPower(feederMotor, power);
