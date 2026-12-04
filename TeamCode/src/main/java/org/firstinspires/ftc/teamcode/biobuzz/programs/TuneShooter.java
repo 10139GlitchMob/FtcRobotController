@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.biobuzz.programs;
 
 import org.firstinspires.ftc.teamcode.biobuzz.robot.*;
 import org.firstinspires.ftc.teamcode.biobuzz.settings.*;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
