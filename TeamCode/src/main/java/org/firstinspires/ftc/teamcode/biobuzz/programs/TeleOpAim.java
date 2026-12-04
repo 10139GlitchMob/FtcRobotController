@@ -17,7 +17,8 @@ public class TeleOpAim extends OpMode {
     private TagCamera aim;
     private final TargetSelection selection = new TargetSelection();
     private final ElapsedTime clock = new ElapsedTime();
-    private final HeldFor feedHold = new HeldFor();
+    private final HeldFor cameraFeedHold = new HeldFor();
+    private final HeldFor presetFeedHold = new HeldFor();
 
     @Override
     public void init() {
@@ -39,7 +40,8 @@ public class TeleOpAim extends OpMode {
 
     @Override
     public void start() {
-        feedHold.reset();
+        cameraFeedHold.reset();
+        presetFeedHold.reset();
         selection.lockAlliance();
         aim.setTarget(selection.targetName());
     }
@@ -62,18 +64,26 @@ public class TeleOpAim extends OpMode {
         aim.update(aimHeld);
         double tableSpeed = ShooterCalibration.speedFor(aim.range);
         boolean rangeCovered = Double.isFinite(tableSpeed);
-        boolean feedRequested = aimHeld && spinRequested && aim.fresh && rangeCovered
+        boolean useCameraSpeed = aimHeld && aim.fresh && rangeCovered;
+        double wantedSpeed = useCameraSpeed ? tableSpeed : StarterRobot.LAUNCHER_SPEED;
+        boolean feedRequested = aimHeld && spinRequested && selection.ready()
                 && StarterRobot.MOTION_ENABLED && StarterRobot.FEED_ENABLED;
-        boolean feedDelayDone = feedHold.longEnough(clock.seconds(), feedRequested,
+        // A change in speed source starts a fresh hold, including when the camera loses the tag.
+        double now = clock.seconds();
+        boolean cameraDelayDone = cameraFeedHold.longEnough(now, feedRequested && useCameraSpeed,
                 ShooterCalibration.TELEOP_FEED_DELAY_SECONDS);
+        boolean presetDelayDone = presetFeedHold.longEnough(now, feedRequested && !useCameraSpeed,
+                ShooterCalibration.TELEOP_FEED_DELAY_SECONDS);
+        boolean feedDelayDone = cameraDelayDone || presetDelayDone;
         updateDriving(aimHeld, feedDelayDone);
-        updateLauncherAndIntake(aimHeld, spinRequested, tableSpeed, feedDelayDone);
+        updateLauncherAndIntake(aimHeld, spinRequested, wantedSpeed, feedDelayDone);
         showSelection();
         telemetry.addLine("Alliance locked. Release A/right bumper, then D-pad UP/DOWN to choose next cell.");
         if (!selection.ready()) {
             telemetry.addLine("No target selected: Stop and INIT to select alliance/cell.");
         }
         telemetry.addData("Aligned / range covered by speed table", "%s / %s", aim.aligned, rangeCovered);
+        telemetry.addData("Launcher speed source", useCameraSpeed ? "Camera range" : "Default preset");
         telemetry.addData("Aim held / bearing error degrees", "%s / %.2f",
                 aimHeld, aim.bearing - TagCamera.OFFSET_DEGREES);
         telemetry.addData("Feed delay elapsed", feedDelayDone);
@@ -99,14 +109,8 @@ public class TeleOpAim extends OpMode {
                 robot.leftDrive.getPower(), robot.rightDrive.getPower());
     }
 
-    private void updateLauncherAndIntake(boolean aimHeld, boolean spinRequested, double tableSpeed,
+    private void updateLauncherAndIntake(boolean aimHeld, boolean spinRequested, double wantedSpeed,
                                          boolean feedDelayDone) {
-        // While aiming, use the speed our Meeting 5 table gives for this camera range.
-        // Without a table row for this range the wheel spins at its normal speed but will not feed.
-        double wantedSpeed = StarterRobot.LAUNCHER_SPEED;
-        if (aimHeld && Double.isFinite(tableSpeed)) {
-            wantedSpeed = tableSpeed;
-        }
         if (spinRequested) {
             robot.setLauncherSpeed(wantedSpeed);
         } else {
