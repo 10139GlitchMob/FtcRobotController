@@ -38,8 +38,8 @@ public class AutoFollowRoute extends OpMode {
 
     // What the drive team chose in INIT.
     private final TargetSelection selection = new TargetSelection();
-    private boolean startB;
-    private boolean startChosen;
+    private boolean routeB;
+    private boolean routeChosen;
     private boolean dryRun = true;
     private boolean wasX;
 
@@ -76,8 +76,8 @@ public class AutoFollowRoute extends OpMode {
             fail("Not moving: MOTION_ENABLED is false in StarterRobot.java");
             return;
         }
-        if (route == null || !startChosen) {
-            fail("Not moving: choose alliance, cell and start A or B in INIT");
+        if (route == null || !routeChosen) {
+            fail("Not moving: choose alliance, cell and route A or B in INIT");
             return;
         }
         heading.resetAtStart();
@@ -228,28 +228,31 @@ public class AutoFollowRoute extends OpMode {
     private void chooseRoute() {
         selection.update(gamepad1, true);
         if (gamepad1.a && !gamepad1.b) {
-            startB = false;
-            startChosen = true;
+            routeB = false;
+            routeChosen = true;
         }
         if (gamepad1.b && !gamepad1.a) {
-            startB = true;
-            startChosen = true;
+            routeB = true;
+            routeChosen = true;
         }
         if (gamepad1.x && !wasX) {
             dryRun = !dryRun;
         }
         wasX = gamepad1.x;
-        route = Routes.select(selection.targetName(), startB);
+        route = Routes.select(selection.targetName(), routeB);
         aim.setTarget(selection.targetName());
         aim.update(false);
     }
 
     private void showChoices() {
         telemetry.addLine("D-pad LEFT/RIGHT: red/blue.  UP/DOWN: SCORING (far side) / AUDIENCE cell.");
-        telemetry.addLine("A: start A.  B: start B.  X: dry run on/off.");
+        telemetry.addLine("Default A: Leave.  Default B: Leave + Park.  X: dry run on/off for shots.");
         telemetry.addData("Alliance / cell", "%s / %s", selection.allianceLabel(), selection.cellLabel());
-        telemetry.addData("Start", !startChosen ? "NOT SELECTED" : startB ? "B" : "A");
-        telemetry.addData("Shooting", dryRun ? "DRY RUN: aims but does not shoot" : "ON");
+        telemetry.addData("A/B", !routeChosen ? "NOT SELECTED" : routeB ? "B" : "A");
+        if (routeChosen && route != null) {
+            boolean hasShot = java.util.Arrays.stream(route).anyMatch(step -> step.kind == Routes.Kind.AIM_AND_SHOOT);
+            telemetry.addData("Shooting", !hasShot ? "Drive-only route" : dryRun ? "DRY RUN" : "ON");
+        }
         telemetry.addData("Route", route == null ? "Choose alliance and cell" : java.util.Arrays.toString(route));
         telemetry.addData("Tag range inches / bearing degrees now", "%.1f / %.1f", aim.range, aim.bearing);
         telemetry.addData("Speed table covers this range", ShooterCalibration.covers(aim.range));

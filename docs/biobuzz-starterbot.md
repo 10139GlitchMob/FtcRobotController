@@ -103,9 +103,33 @@ public static final Step[] RED_AUDIENCE_A = {
 | `turn(degrees)` | Turns that much. Positive is right (clockwise). |
 | `aimAndShoot()` | Turns to face the chosen tags, looks up the launcher speed for the range the camera reads, shoots for `FEED_SECONDS`, then turns back to the way it was facing. |
 
-There are eight routes: red or blue, audience-side or far-side cell, start A or B. In
-INIT the D-pad chooses alliance and cell, A or B chooses the start, and X switches dry
-run on or off. The screen shows the chosen list.
+There are eight editable routes in `settings/Routes.java`, one for each combination of
+alliance, cell, and A/B route choice. In INIT the D-pad chooses alliance and cell, and
+the Driver Station shows the selected steps. Either cell works for the drive-only defaults.
+
+### Default autonomous routes
+
+For either route, center the robot across tile **A4 for red** or **F3 for blue**.
+Place its rear against the alliance-side perimeter wall and point the front straight
+into the field. Confirm the match setup meets G304, including the four POLLEN preloads.
+
+| Button | Route | Steps |
+| --- | --- | --- |
+| **A** | Leave | Drive forward 18 in and stop. |
+| **B** | Leave + Park | Drive forward 18 in, turn left 90°, drive one tile (24 in), turn right 90°, and back up 12 in into red A5 or blue F2. |
+
+The Park route aims to leave the rear of the robot about 6 in from the wall, inside the
+Loading Zone's approximately 11 in depth. At the end of AUTO, check that the robot is
+clear of the wall for Leave and at least partly inside the Loading Zone for Park.
+Walk the path on your field and coordinate the start and parking space with your alliance
+partner. Run the route on the robot before relying on the nominal distances in a match.
+[FIRST BIOBUZZ Competition Manual, §§9.2–9.4, 10.5.4 and G304](https://ftc-resources.firstinspires.org/ftc/game/cm-html) ·
+[FIRST Event Field Setup Guide, §8.3](https://ftc-resources.firstinspires.org/ftc/archive/2027/field/eventfieldguide#page=14)
+
+### Adding a shot to a route
+
+Add an `aimAndShoot()` step once you've verified a shooting position and confirmed the
+camera range there is covered by your shot table. X switches dry run on or off in INIT.
 
 **Autonomous Route** is the Meeting 9 one-action program with a list. It
 begins a step once, checks on it every loop, and begins the next when it is DONE.

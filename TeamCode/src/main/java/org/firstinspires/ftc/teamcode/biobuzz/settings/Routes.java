@@ -9,74 +9,73 @@ package org.firstinspires.ftc.teamcode.biobuzz.settings;
  *   turn(degrees)   positive turns right (clockwise), negative turns left
  *   aimAndShoot()   turn to face the chosen tags, shoot, then turn back to where it was facing
  *
- * A route with no aimAndShoot() line just drives and parks.
+ * A route with no aimAndShoot() line only moves the robot.
  * Every drive or turn must finish within 4 seconds, so split a long drive into two lines.
- * All numbers below are PRACTICE VALUES until we measure them on the robot and the field.
+ * The defaults use nominal BIOBUZZ field dimensions. Dry-run them on the field before a match.
  */
 public final class Routes {
-    // There is one route for each alliance, each cell, and each of our two starting marks.
-    // Start A and start B are OUR OWN marks from the route worksheet, not official field zones.
-    // Each route is separate: changing alliance or cell does not simply mirror another route.
+    // Start on red A4 or blue F3, centered across the tile, rear touching the alliance wall.
+    // Face straight into the field. A leaves the wall; B also parks on red A5 or blue F2.
+    // The field is rotated 180 degrees between alliances, so both turn left toward the zone.
+    // Each cell has its own editable route. The drive-only defaults work with either cell selected.
+    private static final double LEAVE_INCHES = 18;
+    private static final double TILE_INCHES = 24;
+    // After moving 18 in off the wall, back up 12 in to leave a nominal 6 in gap.
+    // The Loading Zone extends approximately 11 in from the wall.
+    private static final double PARK_REVERSE_INCHES = -12;
+
     public static final Step[] RED_AUDIENCE_A = {
-            drive(24),
-            aimAndShoot(),
-            turn(-90),
-            drive(24),
+            drive(LEAVE_INCHES),
     };
     public static final Step[] RED_AUDIENCE_B = {
-            drive(18),
-            aimAndShoot(),
+            drive(LEAVE_INCHES),
+            turn(-90),
+            drive(TILE_INCHES),
             turn(90),
-            drive(30),
+            drive(PARK_REVERSE_INCHES),
     };
     public static final Step[] RED_SCORING_A = {
-            drive(24),
-            aimAndShoot(),
-            turn(90),
-            drive(24),
+            drive(LEAVE_INCHES),
     };
     public static final Step[] RED_SCORING_B = {
-            drive(18),
-            aimAndShoot(),
+            drive(LEAVE_INCHES),
             turn(-90),
-            drive(30),
+            drive(TILE_INCHES),
+            turn(90),
+            drive(PARK_REVERSE_INCHES),
     };
     public static final Step[] BLUE_AUDIENCE_A = {
-            drive(24),
-            aimAndShoot(),
-            turn(90),
-            drive(24),
+            drive(LEAVE_INCHES),
     };
     public static final Step[] BLUE_AUDIENCE_B = {
-            drive(18),
-            aimAndShoot(),
+            drive(LEAVE_INCHES),
             turn(-90),
-            drive(30),
+            drive(TILE_INCHES),
+            turn(90),
+            drive(PARK_REVERSE_INCHES),
     };
     public static final Step[] BLUE_SCORING_A = {
-            drive(24),
-            aimAndShoot(),
-            turn(-90),
-            drive(24),
+            drive(LEAVE_INCHES),
     };
     public static final Step[] BLUE_SCORING_B = {
-            drive(18),
-            aimAndShoot(),
+            drive(LEAVE_INCHES),
+            turn(-90),
+            drive(TILE_INCHES),
             turn(90),
-            drive(30),
+            drive(PARK_REVERSE_INCHES),
     };
 
-    /** The route for the tags chosen in INIT ("RED AUDIENCE", "BLUE SCORING", ...) and the start mark. */
-    public static Step[] select(String target, boolean startB) {
+    /** The route for the alliance, cell and A/B choice made in INIT. */
+    public static Step[] select(String target, boolean routeB) {
         switch (target) {
             case "RED AUDIENCE":
-                return startB ? RED_AUDIENCE_B : RED_AUDIENCE_A;
+                return routeB ? RED_AUDIENCE_B : RED_AUDIENCE_A;
             case "RED SCORING":
-                return startB ? RED_SCORING_B : RED_SCORING_A;
+                return routeB ? RED_SCORING_B : RED_SCORING_A;
             case "BLUE AUDIENCE":
-                return startB ? BLUE_AUDIENCE_B : BLUE_AUDIENCE_A;
+                return routeB ? BLUE_AUDIENCE_B : BLUE_AUDIENCE_A;
             case "BLUE SCORING":
-                return startB ? BLUE_SCORING_B : BLUE_SCORING_A;
+                return routeB ? BLUE_SCORING_B : BLUE_SCORING_A;
             default:
                 return null;
         }

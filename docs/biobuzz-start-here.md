@@ -64,8 +64,10 @@ for one second with a fresh tag reading and a range covered by the speed table. 
 robot then stops turning and feeds once the launcher is at speed. Release either
 button to stop feeding and reset the delay.
 
-**Autonomous Route (INIT):** **A** or **B** picks start A or B. **X** switches dry run
-on or off. Dry run is on to begin with: the robot drives and aims but never shoots.
+**Autonomous Route (INIT)** — Choose your alliance and either cell, then press **A** for
+Leave or **B** for Leave + Park. Both defaults use the same [starting pose for your
+alliance](biobuzz-starterbot.md#default-autonomous-routes). For a route with an
+`aimAndShoot()` step, **X** switches dry run on or off. Dry run starts on and allows aiming.
 
 **Tune Drive (INIT):** D-pad up/down = 24 inches forward/back, left/right = 90-degree turn.
 
