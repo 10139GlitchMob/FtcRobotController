@@ -7,6 +7,7 @@ import org.firstinspires.ftc.teamcode.biobuzz.robot.StarterRobot;
 
 /** Identify which physical wheel and encoder respond to each configured drive motor. */
 @TeleOp(name = "Check Drive Motors", group = "BIOBUZZ Tuning")
+@Disabled
 public class CheckDriveMotors extends OpMode {
     private static final double TEST_POWER = 0.20;
     private static final double PULSE_SECONDS = 0.35;

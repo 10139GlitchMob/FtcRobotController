@@ -14,6 +14,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * the same fields, the same checks in start(), and the same MOVE / DONE / FAULT states.
  */
 @Autonomous(name = "Autonomous One Action", group = "BIOBUZZ")
+@Disabled
 public class AutoOneAction extends OpMode {
     // The one number to change. Positive drives forward; negative drives backward.
     static final double LEAVE_INCHES = 12;

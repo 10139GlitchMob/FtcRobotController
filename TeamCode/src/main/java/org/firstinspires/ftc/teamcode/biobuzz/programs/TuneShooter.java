@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * Write the speed, the distance, and what happened on the worksheet. One change at a time.
  */
 @TeleOp(name = "Tune Shooter", group = "BIOBUZZ Tuning")
+@Disabled
 public class TuneShooter extends OpMode {
     private final StarterRobot robot = new StarterRobot();
     private final TargetSelection selection = new TargetSelection();

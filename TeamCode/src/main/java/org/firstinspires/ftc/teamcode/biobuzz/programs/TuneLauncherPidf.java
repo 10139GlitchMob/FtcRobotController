@@ -15,6 +15,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * Nothing here is saved: to keep new numbers, type them into LAUNCHER_P and LAUNCHER_F in StarterRobot.java.
  */
 @TeleOp(name = "Tune Launcher PIDF", group = "BIOBUZZ Tuning")
+@Disabled
 public class TuneLauncherPidf extends OpMode {
     static final double F_STEP = 0.5;
 

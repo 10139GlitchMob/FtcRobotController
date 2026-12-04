@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * StarterRobot sets up hardware; Drive controls the movement. No camera is needed.
  */
 @Autonomous(name = "Tune Drive", group = "BIOBUZZ Tuning")
+@Disabled
 public class TuneDrive extends OpMode {
     private final StarterRobot robot = new StarterRobot();
     private Drive drive;

@@ -33,6 +33,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
  * This baseline has no camera: right bumper spins AND feeds once the launcher is fast enough.
  */
 @TeleOp(name = "TeleOp", group = "BIOBUZZ")
+@Disabled
 public class TeleOpBasic extends OpMode {
     private final StarterRobot robot = new StarterRobot();
 
