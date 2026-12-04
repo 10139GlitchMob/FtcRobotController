@@ -8,6 +8,9 @@ public class TagCameraMathTest {
     public void turnRequestsHaveCorrectDirectionAndLimits() {
         assertTrue("left target requires left turn", TagCamera.turnPower(10, 0) < 0);
         assertTrue("right target requires right turn", TagCamera.turnPower(-10, 0) > 0);
+        double smallCorrection = StarterRobot.pick(0.18, 0.045, 0.045);
+        assertEquals(-smallCorrection, TagCamera.turnPower(3, 0), 1e-9);
+        assertEquals(smallCorrection, TagCamera.turnPower(-3, 0), 1e-9);
         assertTrue("saturation", TagCamera.turnPower(100, 0) == -TagCamera.MAXIMUM_TURN_POWER);
         assertTrue("camera offset", TagCamera.turnPower(5, 5) == 0);
         assertEquals("no turn at the lower edge of the alignment window", 0, TagCamera.turnPower(3, 5), 0);

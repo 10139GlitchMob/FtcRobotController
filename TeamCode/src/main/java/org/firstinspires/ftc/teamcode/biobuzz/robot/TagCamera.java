@@ -23,12 +23,12 @@ public final class TagCamera implements AutoCloseable {
     // Aiming values. These are starting guesses until they have been tried on our robot.
     // TeleOp and autonomous both aim with these, so the robot aims the same way in each.
     // Proportional gain (Kp): power per degree of aiming error.
-    // An error of 10 degrees * 0.015 gives 0.15 power before the maximum power limit.
+    // An error of 10 degrees requests 0.15 power before applying the power limits.
     public static final double TURN_PROPORTIONAL_GAIN = 0.015;
-    public static final double MAXIMUM_TURN_POWER = 0.18;
+    public static final double MAXIMUM_TURN_POWER = StarterRobot.pick(0.30, 0.18, 0.18);
     public static final double TOLERANCE_DEGREES = 2.0;
-    // If shots land left or right of where the camera aims, correct it here.
-    public static final double OFFSET_DEGREES = 0.0;
+    // Aiming bearing measured with the BIOBUZZ shooter lined up with the cell.
+    public static final double OFFSET_DEGREES = StarterRobot.pick(-10.0, 0.0, 0.0);
     // The bearing must stay inside the tolerance this long before the robot counts as aimed.
     public static final double ALIGNED_SECONDS = 0.3;
     private final AprilTagProcessor tags;
@@ -126,7 +126,8 @@ public final class TagCamera implements AutoCloseable {
             return 0;
         }
         double requestedPower = -errorDegrees * TURN_PROPORTIONAL_GAIN;
-        return Math.max(-MAXIMUM_TURN_POWER, Math.min(MAXIMUM_TURN_POWER, requestedPower));
+        double magnitude = Math.max(Math.abs(requestedPower), Drive.MINIMUM_PIVOT_POWER);
+        return Math.copySign(Math.min(magnitude, MAXIMUM_TURN_POWER), requestedPower);
     }
 
     /** Turn power toward the selected target, or zero when it cannot be seen or motion is off. */
@@ -137,7 +138,7 @@ public final class TagCamera implements AutoCloseable {
         return turnPower(bearing, OFFSET_DEGREES);
     }
 
-    /** The caller must also check launcher speed and, in TeleOp, the driver buttons. */
+    /** Whether camera alignment permits an autonomous shot. The caller checks launcher speed. */
     public boolean mayFeed() {
         // Our measured table knows which ranges we can shoot from. An empty table allows none.
         return StarterRobot.MOTION_ENABLED && StarterRobot.FEED_ENABLED && aligned

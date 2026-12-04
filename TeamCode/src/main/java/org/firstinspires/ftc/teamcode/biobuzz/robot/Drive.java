@@ -57,8 +57,8 @@ public final class Drive {
     public static final double TURN_POWER = 0.18;
     // The BIOBUZZ drivetrain needs more power for a timed, in-place turn.
     private static final double AUTOMATIC_TURN_POWER = StarterRobot.pick(0.30, TURN_POWER, TURN_POWER);
-    // Keep the BIOBUZZ wheels moving through the last few degrees outside the heading tolerance.
-    private static final double MINIMUM_AUTOMATIC_TURN_POWER = StarterRobot.pick(0.18, 0.0, 0.0);
+    // Minimum power that moves the BIOBUZZ wheels during small in-place turn corrections.
+    static final double MINIMUM_PIVOT_POWER = StarterRobot.pick(0.18, 0.0, 0.0);
     // A drive or turn that has not finished after this long stops with a FAULT.
     public static final double COMMAND_TIMEOUT_SECONDS = 4.0;
     // The robot must stay inside its tolerance this long before a command counts as DONE.
@@ -226,7 +226,7 @@ public final class Drive {
         double turnPower;
         if (turning) {
             turnPower = Heading.correction(goalHeading, yaw, TURN_PROPORTIONAL_GAIN, maximumCommandPower);
-            turnPower = Math.copySign(Math.max(Math.abs(turnPower), MINIMUM_AUTOMATIC_TURN_POWER), turnPower);
+            turnPower = Math.copySign(Math.max(Math.abs(turnPower), MINIMUM_PIVOT_POWER), turnPower);
         } else {
             turnPower = Heading.correction(goalHeading, yaw,
                     HEADING_HOLD_PROPORTIONAL_GAIN, MAXIMUM_HEADING_CORRECTION_POWER);

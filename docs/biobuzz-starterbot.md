@@ -61,7 +61,7 @@ A value used by one class lives in that class. A value several classes need live
 | `LOGO`, `USB`, `MOUNTING_CONFIRMED` | `Heading` | The Hub's real mounting has been checked (below). Re-check after changing robots. |
 | `TICKS_PER_INCH_BIOBUZZ_GOBILDA`, `_PRACTICE_GOBILDA`, `_PRACTICE_REV` (one per robot), drive and turn gains, `DRIVE_POWER`, `AUTOMATIC_TURN_POWER`, `COMMAND_TIMEOUT_SECONDS` | `Drive` | Meetings 5 and 10. |
 | Aim gain, maximum turn power, tolerance, `OFFSET_DEGREES` | `TagCamera` | Aiming wobbles, is slow, or shots land to one side. |
-| `RANGE_INCHES`, `SPEED_TICKS_PER_SECOND`, tuner step, cap and tap length, `USE_CAMERA` | `ShooterCalibration` | Meeting 5, and again for each new robot or target. |
+| `RANGE_INCHES`, `SPEED_TICKS_PER_SECOND`, tuner step, cap, tap length, `TELEOP_FEED_DELAY_SECONDS`, `USE_CAMERA` | `ShooterCalibration` | Meeting 5, and again for each new robot or target. |
 | `FEED_SECONDS` | `ShotTimer` | Meeting 12. |
 | The routes | `Routes` | Meetings 5 and 11. |
 | `AIM_SECONDS`, `TOTAL_TIMEOUT_SECONDS` | `AutoFollowRoute` | Aiming gives up too soon, or the route needs a different cut-off. |

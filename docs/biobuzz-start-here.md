@@ -59,9 +59,10 @@ switches: `MOUNTING_CONFIRMED` in `robot/Heading.java` and `MOTION_ENABLED` in
 up = the SCORING cell (the far side: the side of the field opposite the audience), down = the AUDIENCE cell.
 These are FIRST's names for the two groups of tags.
 
-**TeleOp with Aiming:** hold **A** to turn toward the tags. **A + right bumper** feeds,
-but only when the tags are in view and centred, the speed table covers the range, and
-the wheel is at speed.
+**TeleOp with Aiming:** hold **A** to turn toward the tags. Hold **A + right bumper**
+for one second with a fresh tag reading and a range covered by the speed table. The
+robot then stops turning and feeds once the launcher is at speed. Release either
+button to stop feeding and reset the delay.
 
 **Autonomous Route (INIT):** **A** or **B** picks start A or B. **X** switches dry run
 on or off. Dry run is on to begin with: the robot drives and aims but never shoots.
@@ -140,8 +141,8 @@ flowchart LR
     A -->|no steps left| E[DONE]
 ```
 
-**5. `TeleOpAim`: the camera.** `TagCamera.update()` reads the tags. `turn()` suggests a
-turn power and `mayFeed()` says whether feeding is allowed. The program still decides.
+**5. `TeleOpAim`: the camera.** `TagCamera.update()` reads the tags and `turn()` suggests
+turn power. `TeleOpAim` times the driver's feed request and checks the range and launcher speed.
 
 ## What each file in `robot` is for
 
@@ -166,7 +167,7 @@ turn power and `mayFeed()` says whether feeding is allowed. The program still de
 | Tags not seen | Alliance and cell chosen, the right sheets on the wall, camera tilted up, good light. |
 | Drive/turn timeout | Something blocked a wheel, or the drive is too long for 4 seconds. |
 | "Shot skipped: …" | The message says why: dry run, `FEED_ENABLED`, or no speed-table rows around that range. |
-| Launcher spins but will not feed in TeleOp with Aiming | Hold A and right bumper together; the tags must be centred and the range inside the table. |
+| Launcher spins but will not feed in TeleOp with Aiming | Hold A and right bumper together and check `Feed delay elapsed`, tag freshness, range coverage, and `Launcher at speed`. |
 
 ## Words
 
