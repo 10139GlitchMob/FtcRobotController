@@ -13,10 +13,13 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  */
 @TeleOp(name = "TeleOp with Aiming", group = "BIOBUZZ")
 public class TeleOpAim extends OpMode {
+    private static final double AIM_TIMEOUT_SECONDS = 3.0;
+
     private final StarterRobot robot = new StarterRobot();
     private TagCamera aim;
     private final TargetSelection selection = new TargetSelection();
     private final ElapsedTime clock = new ElapsedTime();
+    private final HeldFor aimHold = new HeldFor();
     private final HeldFor cameraFeedHold = new HeldFor();
     private final HeldFor presetFeedHold = new HeldFor();
 
@@ -40,6 +43,7 @@ public class TeleOpAim extends OpMode {
 
     @Override
     public void start() {
+        aimHold.reset();
         cameraFeedHold.reset();
         presetFeedHold.reset();
         selection.lockAlliance();
@@ -68,15 +72,18 @@ public class TeleOpAim extends OpMode {
         double wantedSpeed = useCameraSpeed ? tableSpeed : StarterRobot.LAUNCHER_SPEED;
         boolean feedRequested = aimHeld && spinRequested && selection.ready()
                 && StarterRobot.MOTION_ENABLED && StarterRobot.FEED_ENABLED;
-        // A change in speed source starts a fresh hold, including when the camera loses the tag.
         double now = clock.seconds();
+        boolean aimTimedOut = aimHold.longEnough(now, aimHeld, AIM_TIMEOUT_SECONDS);
+        // A change in speed source starts a fresh hold, including when the camera loses the tag.
         boolean cameraDelayDone = cameraFeedHold.longEnough(now, feedRequested && useCameraSpeed,
                 ShooterCalibration.TELEOP_FEED_DELAY_SECONDS);
         boolean presetDelayDone = presetFeedHold.longEnough(now, feedRequested && !useCameraSpeed,
                 ShooterCalibration.TELEOP_FEED_DELAY_SECONDS);
         boolean feedDelayDone = cameraDelayDone || presetDelayDone;
-        updateDriving(aimHeld, feedDelayDone);
-        updateLauncherAndIntake(aimHeld, spinRequested, wantedSpeed, feedDelayDone);
+        // With a usable tag, wait for alignment or let the driver's held shot proceed at the limit.
+        boolean readyToFeed = feedDelayDone && (!aim.fresh || aim.aligned || aimTimedOut);
+        updateDriving(aimHeld, aimTimedOut);
+        updateLauncherAndIntake(aimHeld, spinRequested, wantedSpeed, readyToFeed);
         showSelection();
         telemetry.addLine("Alliance locked. Release A/right bumper, then D-pad UP/DOWN to choose next cell.");
         if (!selection.ready()) {
@@ -86,6 +93,7 @@ public class TeleOpAim extends OpMode {
         telemetry.addData("Launcher speed source", useCameraSpeed ? "Camera range" : "Default preset");
         telemetry.addData("Aim held / bearing error degrees", "%s / %.2f",
                 aimHeld, aim.bearing - TagCamera.OFFSET_DEGREES);
+        telemetry.addData("Aim time limit reached", aimTimedOut);
         telemetry.addData("Feed delay elapsed", feedDelayDone);
         String tableProblem = ShooterCalibration.tableProblem();
         if (!tableProblem.isEmpty()) {
@@ -98,10 +106,9 @@ public class TeleOpAim extends OpMode {
                 ShooterCalibration.TELEOP_FEED_DELAY_SECONDS);
     }
 
-    private void updateDriving(boolean aimHeld, boolean feedDelayDone) {
-        // Stop turning when the aim-and-spin delay ends so the robot can feed while stationary.
+    private void updateDriving(boolean aimHeld, boolean aimTimedOut) {
         if (aimHeld) {
-            robot.arcadeDrive(0, feedDelayDone ? 0 : aim.turn());
+            robot.arcadeDrive(0, aimTimedOut ? 0 : aim.turn());
         } else {
             robot.arcadeDrive(-gamepad1.left_stick_y, gamepad1.right_stick_x);
         }
@@ -110,7 +117,7 @@ public class TeleOpAim extends OpMode {
     }
 
     private void updateLauncherAndIntake(boolean aimHeld, boolean spinRequested, double wantedSpeed,
-                                         boolean feedDelayDone) {
+                                         boolean readyToFeed) {
         if (spinRequested) {
             robot.setLauncherSpeed(wantedSpeed);
         } else {
@@ -118,7 +125,7 @@ public class TeleOpAim extends OpMode {
         }
         double speed = robot.launcher.getVelocity();
         boolean speedReady = robot.launcherAtSpeed(wantedSpeed);
-        boolean feed = feedDelayDone && speedReady;
+        boolean feed = readyToFeed && speedReady;
         robot.setFeederRunning(feed);
         double intakePower = gamepad1.right_trigger - gamepad1.left_trigger;
         if (aimHeld) {

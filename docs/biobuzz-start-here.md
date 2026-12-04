@@ -59,12 +59,16 @@ switches: `MOUNTING_CONFIRMED` in `robot/Heading.java` and `MOTION_ENABLED` in
 up = the SCORING cell (the far side: the side of the field opposite the audience), down = the AUDIENCE cell.
 These are FIRST's names for the two groups of tags.
 
-**TeleOp with Aiming:** hold **A** to turn toward the tags. Hold **A + right bumper**
-for one second to feed once the launcher is at speed. The robot uses the calibrated
-speed when it has a fresh range covered by the table. If that range is unavailable,
-line up by hand before holding both buttons. The robot uses its normal launcher speed
-automatically. Release either button to stop feeding. Switching between camera speed
-and the preset restarts the one-second hold.
+**TeleOp with Aiming:** hold **A** to turn toward the tags for up to three seconds.
+Hold **A + right bumper** for at least one second to request a shot. With a fresh tag,
+the robot feeds once it is aligned and the launcher is at speed. If aiming reaches
+three seconds, the robot stops turning and feeds when the launcher is at speed as
+long as both buttons are still held. Release **A** to start a new aim attempt.
+
+The launcher uses the calibrated speed when the camera range is covered by the
+table and the normal launcher speed otherwise. If the tag is missing, line up by
+hand before holding both buttons. Release either button to stop feeding. Switching
+between camera speed and the preset restarts the one-second shot hold.
 
 **Autonomous Route (INIT)** — Choose your alliance and either cell, then press **A** for
 Leave or **B** for Leave + Park. Both defaults use the same [starting pose for your
