@@ -35,6 +35,7 @@ public class AutoFollowRoute extends OpMode {
     private TagCamera aim;
     private State state = State.FAULT;
     private String note = "Choose a route in INIT";
+    private String lastStepTimeout = "";
 
     // What the drive team chose in INIT.
     private final TargetSelection selection = new TargetSelection();
@@ -84,6 +85,7 @@ public class AutoFollowRoute extends OpMode {
         drive.resetPoseAtStart();
         timer.reset();
         note = "";
+        lastStepTimeout = "";
         stepNumber = 0;
         beginStep();
     }
@@ -97,9 +99,13 @@ public class AutoFollowRoute extends OpMode {
         // Every loop: do the work for the state we are in. Changing state decides the NEXT loop.
         switch (state) {
             case MOVE:
-                // Ask the drive how the command is going, exactly as in Meeting 9.
                 Drive.Result result = drive.update(now);
-                if (result == Drive.Result.DONE) {
+                boolean timedOut = drive.timedOut();
+                if (result == Drive.Result.DONE || timedOut) {
+                    if (timedOut) {
+                        lastStepTimeout = String.format("Step %d (%s): %s",
+                                stepNumber + 1, route[stepNumber], drive.reason());
+                    }
                     stepNumber++;
                     beginStep();
                 } else if (result == Drive.Result.FAULT) {
@@ -141,6 +147,9 @@ public class AutoFollowRoute extends OpMode {
         } else {
             telemetry.addData("State", state);
             telemetry.addData("Note", note);
+        }
+        if (!lastStepTimeout.isEmpty()) {
+            telemetry.addData("Last step timeout", lastStepTimeout);
         }
         telemetry.addData("Step", "%d of %d: %s", Math.min(stepNumber + 1, route == null ? 0 : route.length),
                 route == null ? 0 : route.length,

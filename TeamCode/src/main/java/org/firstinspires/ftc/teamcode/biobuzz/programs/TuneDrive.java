@@ -110,7 +110,7 @@ public class TuneDrive extends OpMode {
             result = state + " " + drive.reason();
             running = state == Drive.Result.RUNNING;
             if (!running) {
-                // Remember how long the move took. Routes need every move to finish within 4 seconds.
+                // Remember how long the move took so students can budget time for the route.
                 finishedSeconds = timer.seconds();
             }
         } else {

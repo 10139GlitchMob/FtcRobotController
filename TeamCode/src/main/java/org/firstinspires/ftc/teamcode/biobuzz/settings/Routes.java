@@ -10,7 +10,8 @@ package org.firstinspires.ftc.teamcode.biobuzz.settings;
  *   aimAndShoot()   turn to face the chosen tags, shoot, then turn back to where it was facing
  *
  * A route with no aimAndShoot() line only moves the robot.
- * Every drive or turn must finish within 4 seconds, so split a long drive into two lines.
+ * A drive can travel up to 96 inches. Turns and drives up to 24 inches have four seconds.
+ * Longer drives get one extra second per 12 inches beyond 24, up to ten seconds.
  * The defaults use nominal BIOBUZZ field dimensions. Dry-run them on the field before a match.
  */
 public final class Routes {

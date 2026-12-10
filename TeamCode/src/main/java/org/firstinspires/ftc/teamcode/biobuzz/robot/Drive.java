@@ -54,13 +54,16 @@ public final class Drive {
     // Power per inch remaining: 2 inches * 0.06 requests 0.12 power.
     public static final double DISTANCE_PROPORTIONAL_GAIN = 0.06;
     public static final double DRIVE_POWER = 0.2;
+    private static final double LONG_DRIVE_POWER = 0.4;
+    private static final double SHORT_DRIVE_INCHES = 24.0;
     public static final double TURN_POWER = 0.18;
     // The BIOBUZZ drivetrain needs more power for a timed, in-place turn.
     private static final double AUTOMATIC_TURN_POWER = StarterRobot.pick(0.30, TURN_POWER, TURN_POWER);
     // Minimum power that moves the BIOBUZZ wheels during small in-place turn corrections.
     static final double MINIMUM_PIVOT_POWER = StarterRobot.pick(0.18, 0.0, 0.0);
-    // A drive or turn that has not finished after this long stops with a FAULT.
+    // Turns and short drives get four seconds. Longer drives get one extra second per 12 inches.
     public static final double COMMAND_TIMEOUT_SECONDS = 4.0;
+    private static final double EXTRA_DRIVE_INCHES_PER_SECOND = 12.0;
     // The robot must stay inside its tolerance this long before a command counts as DONE.
     private static final double SETTLE_SECONDS = 0.25;
     private static final double DISTANCE_TOLERANCE_INCHES = 0.5;
@@ -84,8 +87,10 @@ public final class Drive {
     private boolean turning;
     private double goalHeading;
     private double commandStartedSeconds;
+    private double commandTimeoutSeconds;
     private double maximumCommandPower;
     private Result result = Result.DONE;
+    private boolean timedOut;
     private final HeldFor arrived = new HeldFor();
     private String reason = "";
 
@@ -139,7 +144,8 @@ public final class Drive {
 
     /** Start once. Positive inches go forward; negative inches go backward. */
     public void driveInches(double inches, double now) {
-        begin(inches, DRIVE_POWER, now);
+        double power = Math.abs(inches) > SHORT_DRIVE_INCHES ? LONG_DRIVE_POWER : DRIVE_POWER;
+        begin(inches, power, now);
     }
 
     /** Start once. Positive degrees turn right (clockwise); negative degrees turn left. */
@@ -191,6 +197,8 @@ public final class Drive {
         turning = false;
         goalHeading = headingSensor.degrees();
         commandStartedSeconds = now;
+        commandTimeoutSeconds = COMMAND_TIMEOUT_SECONDS
+                + Math.max(0, Math.abs(inches) - SHORT_DRIVE_INCHES) / EXTRA_DRIVE_INCHES_PER_SECOND;
         maximumCommandPower = requestedPower;
         arrived.reset();
         reason = "";
@@ -210,11 +218,13 @@ public final class Drive {
         double headingErrorDegrees = Heading.wrap(goalHeading - yaw);
         double leftErrorInches = (leftTargetTicks - leftMotor.getCurrentPosition()) / TICKS_PER_INCH;
         double rightErrorInches = (rightTargetTicks - rightMotor.getCurrentPosition()) / TICKS_PER_INCH;
-        if (now - commandStartedSeconds >= COMMAND_TIMEOUT_SECONDS) {
-            return fault(turning
+        if (now - commandStartedSeconds >= commandTimeoutSeconds) {
+            fault(turning
                     ? String.format("Turn timeout: heading %.1f deg, target %.1f deg", yaw, goalHeading)
                     : String.format("Drive timeout: %.1f / %.1f in left to go, heading error %.1f deg",
                             leftErrorInches, rightErrorInches, headingErrorDegrees));
+            timedOut = true;
+            return result;
         }
         boolean headingReached = Math.abs(headingErrorDegrees) <= HEADING_TOLERANCE_DEGREES;
         boolean distanceReached = Math.abs(leftErrorInches) <= DISTANCE_TOLERANCE_INCHES
@@ -268,6 +278,7 @@ public final class Drive {
     public void stop() {
         robot.arcadeDrive(0, 0);
         result = Result.DONE;
+        timedOut = false;
     }
 
     private Result fault(String message) {
@@ -279,6 +290,11 @@ public final class Drive {
 
     public String reason() {
         return reason;
+    }
+
+    /** True only when the current command stopped because its time budget expired. */
+    public boolean timedOut() {
+        return timedOut;
     }
 
     /** Absolute encoder target for the latest command, exposed for tuning telemetry. */

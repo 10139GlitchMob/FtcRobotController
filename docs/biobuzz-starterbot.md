@@ -143,10 +143,13 @@ Rules worth knowing:
 - **The robot does not correct its distance.** If the drive before `aimAndShoot()` ends
   outside the table's ranges, change that drive or measure more table rows.
 - **If the tags are not lined up within 3 seconds,** the shot is skipped and the route carries on.
-- **Each drive or turn must finish within 4 seconds** or the run stops with a FAULT,
-  because the robot no longer knows where it is. Split long drives into two lines.
-- **The program stops itself at 28 seconds.** Budget up to 4 seconds per drive or turn
-  and about 12 for an `aimAndShoot()`.
+- **Turns and drives up to 24 inches have four seconds.** Drives over 24 inches can
+  use up to 40% straight-drive power and get one extra second per 12 inches beyond
+  24. A 96-inch drive has ten seconds. Longer distances need multiple steps.
+- **When a drive or turn times out,** Autonomous Route stops that move, reports it,
+  and starts the next step from the robot's actual position and heading.
+- **The program stops itself at 28 seconds.** Budget for each step's timeout and
+  about 12 seconds for an `aimAndShoot()`.
 - Hive tags move when the hive tips, so the code uses them only to aim, never to work
   out where the robot is on the field.
 - Camera range is measured in the camera's own frame. It is not the same as a tape
