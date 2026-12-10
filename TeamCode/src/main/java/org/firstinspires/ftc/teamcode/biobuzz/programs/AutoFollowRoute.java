@@ -6,6 +6,9 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The full autonomous. It is AutoOneAction with a LIST of steps instead of one drive.
  * The list is a route in Routes.java. In INIT the drive team chooses which route.
@@ -35,7 +38,7 @@ public class AutoFollowRoute extends OpMode {
     private TagCamera aim;
     private State state = State.FAULT;
     private String note = "Choose a route in INIT";
-    private String lastStepTimeout = "";
+    private final List<String> stepIssues = new ArrayList<>();
 
     // What the drive team chose in INIT.
     private final TargetSelection selection = new TargetSelection();
@@ -68,6 +71,7 @@ public class AutoFollowRoute extends OpMode {
 
     @Override
     public void start() {
+        stepIssues.clear();
         // The same checks as Meeting 9, plus one: a route must have been chosen.
         if (!heading.ready()) {
             fail("Not moving: Hub direction is not confirmed in Heading.java");
@@ -85,7 +89,6 @@ public class AutoFollowRoute extends OpMode {
         drive.resetPoseAtStart();
         timer.reset();
         note = "";
-        lastStepTimeout = "";
         stepNumber = 0;
         beginStep();
     }
@@ -100,19 +103,15 @@ public class AutoFollowRoute extends OpMode {
         switch (state) {
             case MOVE:
                 Drive.Result result = drive.update(now);
-                boolean timedOut = drive.timedOut();
-                if (result == Drive.Result.DONE || timedOut) {
-                    if (timedOut) {
-                        lastStepTimeout = String.format("Step %d (%s): %s",
-                                stepNumber + 1, route[stepNumber], drive.reason());
-                    }
-                    stepNumber++;
-                    beginStep();
-                } else if (result == Drive.Result.FAULT) {
-                    fail(drive.reason());
+                if (result != Drive.Result.RUNNING) {
+                    advanceStep(result == Drive.Result.FAULT ? drive.reason() : "");
                 }
                 break;
             case AIM:
+                if (!Double.isFinite(headingBeforeAim)) {
+                    advanceStep("IMU heading unavailable at start of aim");
+                    break;
+                }
                 aim.update(true);
                 robot.arcadeDrive(0, aim.turn());
                 if (aim.aligned) {
@@ -123,10 +122,15 @@ public class AutoFollowRoute extends OpMode {
                         launcher.startShot(now, ShooterCalibration.speedFor(aim.range), ShotTimer.FEED_SECONDS);
                         state = State.SHOOT;
                     } else {
+                        if (!dryRun && StarterRobot.FEED_ENABLED) {
+                            recordStepIssue(whyNot);
+                        }
                         turnBack(whyNot);
                     }
                 } else if (now - aimStartedSeconds >= AIM_SECONDS) {
-                    turnBack("Shot skipped: tags not lined up in time");
+                    String problem = "Shot skipped: tags not lined up in time";
+                    recordStepIssue(problem);
+                    turnBack(problem);
                 }
                 break;
             case SHOOT:
@@ -135,7 +139,9 @@ public class AutoFollowRoute extends OpMode {
                 if (shot == ShotTimer.State.DONE) {
                     turnBack("Shot finished");
                 } else if (shot == ShotTimer.State.FAULT) {
-                    turnBack("Shot stopped: " + launcher.reason());
+                    String problem = "Shot stopped: " + launcher.reason();
+                    recordStepIssue(problem);
+                    turnBack(problem);
                 }
                 break;
             default:
@@ -148,8 +154,15 @@ public class AutoFollowRoute extends OpMode {
             telemetry.addData("State", state);
             telemetry.addData("Note", note);
         }
-        if (!lastStepTimeout.isEmpty()) {
-            telemetry.addData("Last step timeout", lastStepTimeout);
+        if (state == State.DONE || state == State.FAULT) {
+            telemetry.addData("Route issues", stepIssues.size());
+            for (String issue : stepIssues) {
+                telemetry.addLine(issue);
+            }
+            return;
+        }
+        if (!stepIssues.isEmpty()) {
+            telemetry.addData("Latest step issue", stepIssues.get(stepIssues.size() - 1));
         }
         telemetry.addData("Step", "%d of %d: %s", Math.min(stepNumber + 1, route == null ? 0 : route.length),
                 route == null ? 0 : route.length,
@@ -159,6 +172,19 @@ public class AutoFollowRoute extends OpMode {
                 robot.leftDrive.getCurrentPosition(), robot.rightDrive.getCurrentPosition());
         telemetry.addData("Tag range inches / bearing degrees", "%.1f / %.1f", aim.range, aim.bearing);
         telemetry.addData("Launcher ticks/second", launcher.speed());
+    }
+
+    /** Report a failed step if needed, then start the next one. */
+    private void advanceStep(String problem) {
+        if (!problem.isEmpty()) {
+            recordStepIssue(problem);
+        }
+        stepNumber++;
+        beginStep();
+    }
+
+    private void recordStepIssue(String problem) {
+        stepIssues.add(String.format("Step %d (%s): %s", stepNumber + 1, route[stepNumber], problem));
     }
 
     /** Give the command for the current step ONCE. When the list is finished, we are DONE. */
@@ -213,8 +239,10 @@ public class AutoFollowRoute extends OpMode {
 
     /** Stop everything and remember why. */
     private void fail(String message) {
-        note = state == State.FAULT ? message
-                : String.format("Step %d (%s): %s", stepNumber + 1, route[stepNumber], message);
+        note = message;
+        if (state != State.FAULT) {
+            recordStepIssue(message);
+        }
         state = State.FAULT;
         if (launcher != null) {
             launcher.stop();

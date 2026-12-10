@@ -53,12 +53,12 @@ public final class Drive {
     public static final double HEADING_TOLERANCE_DEGREES = 2;
     // Power per inch remaining: 2 inches * 0.06 requests 0.12 power.
     public static final double DISTANCE_PROPORTIONAL_GAIN = 0.06;
-    public static final double DRIVE_POWER = 0.2;
-    private static final double LONG_DRIVE_POWER = 0.4;
+    public static final double DRIVE_POWER = 0.4;
+    private static final double LONG_DRIVE_POWER = 0.8;
     private static final double SHORT_DRIVE_INCHES = 24.0;
-    public static final double TURN_POWER = 0.18;
+    public static final double TURN_POWER = 0.40;
     // The BIOBUZZ drivetrain needs more power for a timed, in-place turn.
-    private static final double AUTOMATIC_TURN_POWER = StarterRobot.pick(0.30, TURN_POWER, TURN_POWER);
+    private static final double AUTOMATIC_TURN_POWER = StarterRobot.pick(0.60, TURN_POWER, TURN_POWER);
     // Minimum power that moves the BIOBUZZ wheels during small in-place turn corrections.
     static final double MINIMUM_PIVOT_POWER = StarterRobot.pick(0.18, 0.0, 0.0);
     // Turns and short drives get four seconds. Longer drives get one extra second per 12 inches.
@@ -90,7 +90,6 @@ public final class Drive {
     private double commandTimeoutSeconds;
     private double maximumCommandPower;
     private Result result = Result.DONE;
-    private boolean timedOut;
     private final HeldFor arrived = new HeldFor();
     private String reason = "";
 
@@ -219,23 +218,16 @@ public final class Drive {
         double leftErrorInches = (leftTargetTicks - leftMotor.getCurrentPosition()) / TICKS_PER_INCH;
         double rightErrorInches = (rightTargetTicks - rightMotor.getCurrentPosition()) / TICKS_PER_INCH;
         if (now - commandStartedSeconds >= commandTimeoutSeconds) {
-            fault(turning
+            return fault(turning
                     ? String.format("Turn timeout: heading %.1f deg, target %.1f deg", yaw, goalHeading)
                     : String.format("Drive timeout: %.1f / %.1f in left to go, heading error %.1f deg",
                             leftErrorInches, rightErrorInches, headingErrorDegrees));
-            timedOut = true;
-            return result;
         }
         boolean headingReached = Math.abs(headingErrorDegrees) <= HEADING_TOLERANCE_DEGREES;
         boolean distanceReached = Math.abs(leftErrorInches) <= DISTANCE_TOLERANCE_INCHES
                 && Math.abs(rightErrorInches) <= DISTANCE_TOLERANCE_INCHES;
-        // A turn needs only heading; a drive needs both wheel distances AND heading.
-        boolean withinTolerance;
-        if (turning) {
-            withinTolerance = headingReached;
-        } else {
-            withinTolerance = headingReached && distanceReached;
-        }
+        // A turn finishes on heading. A straight drive finishes on both wheel distances.
+        boolean withinTolerance = turning ? headingReached : distanceReached;
         if (arrived.longEnough(now, withinTolerance, SETTLE_SECONDS)) {
             stop();
             return result;
@@ -249,7 +241,8 @@ public final class Drive {
             turnPower = Heading.correction(goalHeading, yaw,
                     HEADING_HOLD_PROPORTIONAL_GAIN, MAXIMUM_HEADING_CORRECTION_POWER);
         }
-        if (headingReached) {
+        // Once the wheels reach their distances, keep them still while the drive settles.
+        if (headingReached || (!turning && distanceReached)) {
             turnPower = 0;
         }
         if (turning) {
@@ -278,7 +271,6 @@ public final class Drive {
     public void stop() {
         robot.arcadeDrive(0, 0);
         result = Result.DONE;
-        timedOut = false;
     }
 
     private Result fault(String message) {
@@ -290,11 +282,6 @@ public final class Drive {
 
     public String reason() {
         return reason;
-    }
-
-    /** True only when the current command stopped because its time budget expired. */
-    public boolean timedOut() {
-        return timedOut;
     }
 
     /** Absolute encoder target for the latest command, exposed for tuning telemetry. */

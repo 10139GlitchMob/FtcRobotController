@@ -143,11 +143,17 @@ Rules worth knowing:
 - **The robot does not correct its distance.** If the drive before `aimAndShoot()` ends
   outside the table's ranges, change that drive or measure more table rows.
 - **If the tags are not lined up within 3 seconds,** the shot is skipped and the route carries on.
-- **Turns and drives up to 24 inches have four seconds.** Drives over 24 inches can
-  use up to 40% straight-drive power and get one extra second per 12 inches beyond
-  24. A 96-inch drive has ten seconds. Longer distances need multiple steps.
-- **When a drive or turn times out,** Autonomous Route stops that move, reports it,
-  and starts the next step from the robot's actual position and heading.
+- **Turns and drives up to 24 inches have four seconds.** Straight-drive power is
+  capped at 40% up to 24 inches and 80% above 24 inches. Turn power is capped at 60%
+  on the BIOBUZZ StarterBot and 40% on the practice robots. Longer drives get one
+  extra second per 12 inches beyond 24. A 96-inch drive has ten seconds. Longer
+  distances need multiple steps.
+- **When a drive or turn fails or times out,** Autonomous Route stops that move,
+  reports why, and tries the next step from where the robot ended up. Each move
+  still needs a usable IMU heading.
+- **A straight drive finishes** once both wheel encoders stay within ½ inch of
+  their targets for ¼ second. Heading correction runs during travel. Turns finish
+  when the heading stays within 2° of its target for ¼ second.
 - **The program stops itself at 28 seconds.** Budget for each step's timeout and
   about 12 seconds for an `aimAndShoot()`.
 - Hive tags move when the hive tips, so the code uses them only to aim, never to work
