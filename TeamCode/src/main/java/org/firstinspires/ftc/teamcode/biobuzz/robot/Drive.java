@@ -172,11 +172,17 @@ public final class Drive {
 
     private void begin(double inches, double requestedPower, double now) {
         stop();
-        if (!Double.isFinite(inches) || Math.abs(inches) > 96
-                || !Double.isFinite(TICKS_PER_INCH) || TICKS_PER_INCH <= 0
-                || !Double.isFinite(headingSensor.degrees())) {
+        String problem = null;
+        if (!Double.isFinite(inches) || Math.abs(inches) > 96) {
+            problem = "Drive distance must be finite and within +/-96 inches";
+        } else if (!Double.isFinite(TICKS_PER_INCH) || TICKS_PER_INCH <= 0) {
+            problem = "Drive ticks-per-inch calibration must be positive and finite";
+        } else if (!Double.isFinite(headingSensor.degrees())) {
+            problem = "Heading sensor (IMU) missing/stale at start of step";
+        }
+        if (problem != null) {
             result = Result.FAULT;
-            reason = "Invalid drive calibration/command";
+            reason = problem;
             return;
         }
         int travelTicks = (int) Math.round(inches * TICKS_PER_INCH);
@@ -201,13 +207,15 @@ public final class Drive {
         if (!Double.isFinite(yaw)) {
             return fault("Heading sensor (IMU) missing/stale: stop and reinitialize");
         }
-        if (now - commandStartedSeconds >= COMMAND_TIMEOUT_SECONDS) {
-            return fault("Drive/turn timeout: inspect heading, both encoders, and route");
-        }
-
         double headingErrorDegrees = Heading.wrap(goalHeading - yaw);
         double leftErrorInches = (leftTargetTicks - leftMotor.getCurrentPosition()) / TICKS_PER_INCH;
         double rightErrorInches = (rightTargetTicks - rightMotor.getCurrentPosition()) / TICKS_PER_INCH;
+        if (now - commandStartedSeconds >= COMMAND_TIMEOUT_SECONDS) {
+            return fault(turning
+                    ? String.format("Turn timeout: heading %.1f deg, target %.1f deg", yaw, goalHeading)
+                    : String.format("Drive timeout: %.1f / %.1f in left to go, heading error %.1f deg",
+                            leftErrorInches, rightErrorInches, headingErrorDegrees));
+        }
         boolean headingReached = Math.abs(headingErrorDegrees) <= HEADING_TOLERANCE_DEGREES;
         boolean distanceReached = Math.abs(leftErrorInches) <= DISTANCE_TOLERANCE_INCHES
                 && Math.abs(rightErrorInches) <= DISTANCE_TOLERANCE_INCHES;

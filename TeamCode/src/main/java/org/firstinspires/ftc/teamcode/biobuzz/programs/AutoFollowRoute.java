@@ -136,8 +136,12 @@ public class AutoFollowRoute extends OpMode {
                 // DONE or FAULT: nothing left to do. The robot stays stopped.
                 break;
         }
-        telemetry.addData("State", state);
-        telemetry.addData("Note", note);
+        if (state == State.FAULT) {
+            telemetry.addData("FAULT", note);
+        } else {
+            telemetry.addData("State", state);
+            telemetry.addData("Note", note);
+        }
         telemetry.addData("Step", "%d of %d: %s", Math.min(stepNumber + 1, route == null ? 0 : route.length),
                 route == null ? 0 : route.length,
                 route != null && stepNumber < route.length ? route[stepNumber] : "-");
@@ -200,8 +204,9 @@ public class AutoFollowRoute extends OpMode {
 
     /** Stop everything and remember why. */
     private void fail(String message) {
+        note = state == State.FAULT ? message
+                : String.format("Step %d (%s): %s", stepNumber + 1, route[stepNumber], message);
         state = State.FAULT;
-        note = message;
         if (launcher != null) {
             launcher.stop();
         }

@@ -177,7 +177,7 @@ turn power. `TeleOpAim` times the driver's feed request and checks the range and
 | Hardware name error at INIT | The Driver Station configuration matches the names for this robot in `StarterRobot`. |
 | "Not moving: …" | A mentor's setup switch is still off. The message names it. |
 | Tags not seen | Alliance and cell chosen, the right sheets on the wall, camera tilted up, good light. |
-| Drive/turn timeout | Something blocked a wheel, or the drive is too long for 4 seconds. |
+| Drive or turn timeout | Read the `FAULT` line for the step and the remaining error. A drive shows how far each side still had to travel and the heading error. A turn shows the measured and target headings. Each step has four seconds. |
 | "Shot skipped: …" | The message says why: dry run, `FEED_ENABLED`, or no speed-table rows around that range. |
 | Launcher spins but will not feed in TeleOp with Aiming | Select the alliance and cell in INIT. Hold A and right bumper together and check `Feed delay elapsed`, `Launcher at speed`, and `Motion / feed enabled`. `Launcher speed source` shows whether the camera range or default preset is in use. |
 
