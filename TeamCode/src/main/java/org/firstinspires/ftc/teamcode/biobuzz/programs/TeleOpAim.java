@@ -27,6 +27,7 @@ public class TeleOpAim extends OpMode {
     public void init() {
         robot.init(hardwareMap);
         aim = new TagCamera(hardwareMap);
+        selection.restoreFromAuto();
     }
 
     @Override
@@ -87,7 +88,7 @@ public class TeleOpAim extends OpMode {
         showSelection();
         telemetry.addLine("Alliance locked. Release A/right bumper, then D-pad UP/DOWN to choose next cell.");
         if (!selection.ready()) {
-            telemetry.addLine("No target selected: Stop and INIT to select alliance/cell.");
+            telemetry.addLine("No target: D-pad LEFT/RIGHT for red/blue, UP/DOWN for the cell.");
         }
         telemetry.addData("Aligned / range covered by speed table", "%s / %s", aim.aligned, rangeCovered);
         telemetry.addData("Launcher speed source", useCameraSpeed ? "Camera range" : "Default preset");

@@ -5,13 +5,19 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 /**
  * Remembers the driver's alliance and cell choices for aiming or autonomous.
  * The OpMode supplies D-pad inputs to update(); targetName() names the target, for example "RED SCORING".
- * Lock the alliance at Start. A cell change requires a new permitted button press.
+ * Lock the alliance at Start; if none was chosen yet, the first choice after Start locks it.
+ * A cell change requires a new permitted button press.
+ * Autonomous saves its choice at Start and TeleOp restores it, so the drivers pick once per match.
  * No hardware is read or moved here.
  */
 public final class TargetSelection {
     /** The INIT help line every program that picks a target shows on the Driver Station. */
     public static final String DPAD_HELP =
             "D-pad LEFT/RIGHT: red/blue | UP/DOWN: SCORING (far side) / AUDIENCE cell";
+
+    // The choice Autonomous made at Start. Static fields last until the robot app restarts.
+    private static String savedAlliance;
+    private static String savedCell;
 
     private String alliance;
     private String cell;
@@ -25,7 +31,7 @@ public final class TargetSelection {
     // These are FIRST's own names for the two groups of tags on a hive.
     // Contradictory directions are ignored. Only new presses change selections.
     public void update(boolean left, boolean right, boolean up, boolean down, boolean cellAllowed) {
-        if (!locked) {
+        if (!locked || alliance == null) {
             if (left && !wasLeft && !right) {
                 alliance = "RED";
             }
@@ -33,7 +39,7 @@ public final class TargetSelection {
                 alliance = "BLUE";
             }
         }
-        if (cellAllowed && (!locked || ready())) {
+        if (cellAllowed) {
             if (up && !wasUp && !down) {
                 cell = "SCORING";
             }
@@ -54,6 +60,18 @@ public final class TargetSelection {
 
     public void lockAlliance() {
         locked = true;
+    }
+
+    /** Autonomous calls this at Start so TeleOp can carry on with the same choice. */
+    public void saveForTeleOp() {
+        savedAlliance = alliance;
+        savedCell = cell;
+    }
+
+    /** TeleOp calls this in INIT to start from Autonomous's choice. The D-pad can still change it. */
+    public void restoreFromAuto() {
+        alliance = savedAlliance;
+        cell = savedCell;
     }
 
     public boolean ready() {

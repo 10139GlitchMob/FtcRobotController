@@ -82,6 +82,7 @@ public class AutoFollowRoute extends OpMode {
             fail("Not moving: choose alliance, cell and route A or B in INIT");
             return;
         }
+        selection.saveForTeleOp();
         heading.resetAtStart();
         drive.resetPoseAtStart();
         timer.reset();
