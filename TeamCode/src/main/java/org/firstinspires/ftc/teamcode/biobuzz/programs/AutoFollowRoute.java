@@ -163,10 +163,6 @@ public class AutoFollowRoute extends OpMode {
                 route == null ? 0 : route.length,
                 route != null && stepNumber < route.length ? route[stepNumber] : "-");
         telemetry.addData("Seconds", "%.1f", now);
-        telemetry.addData("Ticks left / right", "%d / %d",
-                robot.leftDrive.getCurrentPosition(), robot.rightDrive.getCurrentPosition());
-        telemetry.addData("Tag range inches / bearing degrees", "%.1f / %.1f", aim.range, aim.bearing);
-        telemetry.addData("Launcher ticks/second", launcher.speed());
     }
 
     /** Report a failed step if needed, then start the next one. */
@@ -291,13 +287,14 @@ public class AutoFollowRoute extends OpMode {
         telemetry.addLine(TargetSelection.DPAD_HELP);
         telemetry.addLine("A: Leave (default).  B: Leave + Park.  X: dry run on/off for shots.");
         telemetry.addData("Alliance / cell", "%s / %s", selection.allianceLabel(), selection.cellLabel());
-        telemetry.addData("A/B", routeB ? "B" : "A");
+        telemetry.addData("Route " + (routeB ? "B" : "A"), java.util.Arrays.toString(route));
         boolean hasShot = java.util.Arrays.stream(route).anyMatch(step -> step.kind == Routes.Kind.AIM_AND_SHOOT);
-        telemetry.addData("Shooting", !hasShot ? "Drive-only route" : dryRun ? "DRY RUN" : "ON");
-        telemetry.addData("Route", java.util.Arrays.toString(route));
-        telemetry.addData("Tag range inches / bearing degrees now", "%.1f / %.1f", aim.range, aim.bearing);
-        telemetry.addData("Speed table covers this range", ShooterCalibration.covers(aim.range));
-        telemetry.addData("Speed table problem", ShooterCalibration.tableProblem());
-        telemetry.addData("Heading (degrees, clockwise)", "%.1f", heading.degrees());
+        if (hasShot) {
+            telemetry.addData("Shooting", dryRun ? "DRY RUN" : "ON");
+            String tableProblem = ShooterCalibration.tableProblem();
+            if (!tableProblem.isEmpty()) {
+                telemetry.addData("Speed table problem", tableProblem);
+            }
+        }
     }
 }

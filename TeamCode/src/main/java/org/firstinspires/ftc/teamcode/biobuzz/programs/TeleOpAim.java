@@ -5,11 +5,13 @@ import org.firstinspires.ftc.teamcode.biobuzz.robot.*;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import org.firstinspires.ftc.vision.VisionPortal;
 
 /**
  * Adds held camera aiming to manual driving. Read the baseline TeleOp first.
  * Each loop reads the selected target, chooses drive outputs, then chooses feed outputs.
  * TagCamera supplies measurements; this OpMode times feeding and commands StarterRobot.
+ * The screen stays short for the drivers. TuneShooter and TuneDrive show the detailed numbers.
  */
 @TeleOp(name = "TeleOp with Aiming", group = "BIOBUZZ")
 public class TeleOpAim extends OpMode {
@@ -35,10 +37,9 @@ public class TeleOpAim extends OpMode {
         telemetry.addData("Battery", robot.batteryStatus());
         selection.update(gamepad1, true);
         aim.update(selection, false);
-        showSelection();
-        telemetry.addLine(TargetSelection.DPAD_HELP);
-        telemetry.addLine(selection.ready() ? "Selection ready. Confirm the cell is upward-facing."
-                : "Select BOTH alliance and cell before Start. No assisted motion without selection.");
+        showTarget();
+        showCamera();
+        telemetry.addLine(selection.ready() ? "Ready. Check the cell faces up." : TargetSelection.DPAD_HELP);
     }
 
     @Override
@@ -50,12 +51,15 @@ public class TeleOpAim extends OpMode {
         aim.setTarget(selection.targetName());
     }
 
-    private void showSelection() {
-        telemetry.addData("Alliance", selection.allianceLabel());
-        telemetry.addData("Cell", selection.cellLabel());
-        telemetry.addData("Target", selection.targetName());
-        telemetry.addData("Camera / FPS", "%s / %.1f", aim.cameraStatus(), aim.framesPerSecond());
-        telemetry.addData("Selected tag visible / fresh", "%s / %s", aim.target != null, aim.fresh);
+    /** One line: the alliance and cell the robot aims at, or how to pick them. */
+    private void showTarget() {
+        telemetry.addData("Target", "%s / %s", selection.allianceLabel(), selection.cellLabel());
+    }
+
+    /** One line about the camera, shown in INIT, and in a match only when something is wrong. */
+    private void showCamera() {
+        telemetry.addData("Camera", "%s, %s", aim.cameraStatus(),
+                aim.fresh ? "tag in view" : "no tag in view");
     }
 
     @Override
@@ -83,29 +87,48 @@ public class TeleOpAim extends OpMode {
         boolean feedDelayDone = cameraDelayDone || presetDelayDone;
         // With a usable tag, wait for alignment or let the driver's held shot proceed at the limit.
         boolean readyToFeed = feedDelayDone && (!aim.fresh || aim.aligned || aimTimedOut);
+        boolean speedReady = robot.launcherAtSpeed(wantedSpeed);
+        boolean feed = readyToFeed && speedReady;
         updateDriving(aimHeld, aimTimedOut);
-        updateLauncherAndIntake(aimHeld, spinRequested, wantedSpeed, readyToFeed, reverseWindmill);
-        showSelection();
-        telemetry.addLine("Alliance locked. Release A/right bumper, then D-pad UP/DOWN to choose next cell.");
+        updateLauncherAndIntake(aimHeld, spinRequested, wantedSpeed, feed, reverseWindmill);
+
+        // The driver's screen: what we aim at, what the shooter is doing, and only real problems.
+        showTarget();
         if (!selection.ready()) {
-            telemetry.addLine("No target: D-pad LEFT/RIGHT for red/blue, UP/DOWN for the cell.");
+            telemetry.addLine(TargetSelection.DPAD_HELP);
         }
-        telemetry.addData("Aligned / range covered by speed table", "%s / %s", aim.aligned, rangeCovered);
-        telemetry.addData("Launcher speed source", useCameraSpeed ? "Camera range" : "Default preset");
-        telemetry.addData("Aim held / bearing error degrees", "%s / %.2f",
-                aimHeld, aim.bearing - TagCamera.OFFSET_DEGREES);
-        telemetry.addData("Aim time limit reached", aimTimedOut);
-        telemetry.addData("Feed delay elapsed", feedDelayDone);
+        telemetry.addData("Shot", shotStatus(aimHeld, spinRequested, speedReady, feed, useCameraSpeed, aimTimedOut));
+        if (aim.cameraState() != VisionPortal.CameraState.STREAMING) {
+            showCamera();
+        }
         String tableProblem = ShooterCalibration.tableProblem();
         if (!tableProblem.isEmpty()) {
             telemetry.addData("Speed table problem", tableProblem);
         }
-        telemetry.addData("Bearing degrees / camera XY range inches", "%.1f / %.1f", aim.bearing, aim.range);
-        telemetry.addData("Frame age seconds", aim.ageSeconds);
-        telemetry.addData("Motion / feed enabled", "%s / %s", StarterRobot.MOTION_ENABLED, StarterRobot.FEED_ENABLED);
-        telemetry.addData("Controls", "A aims, RB spins, hold A + RB for %.1f s to feed",
-                ShooterCalibration.TELEOP_FEED_DELAY_SECONDS);
-        telemetry.addData("Hold B to reverse windmill", reverseWindmill ? "Reversing" : "Released");
+    }
+
+    /** A few words on what the shooter is doing, for a glance at the Driver Station. */
+    private String shotStatus(boolean aimHeld, boolean spinRequested, boolean speedReady, boolean feed,
+                              boolean useCameraSpeed, boolean aimTimedOut) {
+        if (feed) {
+            return "SHOOTING";
+        }
+        if (!spinRequested) {
+            return "off";
+        }
+        if (aimHeld && !selection.ready()) {
+            return "no target picked: no auto shots";
+        }
+        if (!speedReady) {
+            return "spinning up";
+        }
+        if (!aimHeld) {
+            return "at speed: hold A to shoot";
+        }
+        if (!useCameraSpeed) {
+            return "no tag: shooting at preset speed";
+        }
+        return aim.aligned || aimTimedOut ? "about to shoot" : "lining up";
     }
 
     private void updateDriving(boolean aimHeld, boolean aimTimedOut) {
@@ -114,20 +137,15 @@ public class TeleOpAim extends OpMode {
         } else {
             robot.arcadeDrive(-gamepad1.left_stick_y, gamepad1.right_stick_x);
         }
-        telemetry.addData("Motors", "left (%.2f), right (%.2f)",
-                robot.leftDrive.getPower(), robot.rightDrive.getPower());
     }
 
     private void updateLauncherAndIntake(boolean aimHeld, boolean spinRequested, double wantedSpeed,
-                                         boolean readyToFeed, boolean reverseWindmill) {
+                                         boolean feed, boolean reverseWindmill) {
         if (spinRequested) {
             robot.setLauncherSpeed(wantedSpeed);
         } else {
             robot.setLauncherSpeed(0);
         }
-        double speed = robot.launcher.getVelocity();
-        boolean speedReady = robot.launcherAtSpeed(wantedSpeed);
-        boolean feed = readyToFeed && speedReady;
         robot.setFeederRunning(feed, reverseWindmill);
         double intakePower = gamepad1.right_trigger - gamepad1.left_trigger;
         if (aimHeld && !reverseWindmill) {
@@ -138,9 +156,6 @@ public class TeleOpAim extends OpMode {
             }
         }
         robot.setIntakePower(intakePower);
-        telemetry.addData("Feeding", feed);
-        telemetry.addData("Launcher at speed", speedReady);
-        telemetry.addData("Launcher ticks/second wanted / measured", "%.0f / %.0f", wantedSpeed, speed);
     }
 
     @Override
