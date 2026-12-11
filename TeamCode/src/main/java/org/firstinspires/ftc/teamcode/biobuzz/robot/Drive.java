@@ -12,39 +12,32 @@ import com.qualcomm.robotcore.hardware.DcMotor;
  */
 public final class Drive {
     // TICKS PER INCH: how many encoder ticks a drive wheel counts while the robot rolls one inch.
-    // There is one line per robot. Change ONLY the line for the robot you are using (ROBOT in
-    // StarterRobot.java), and type your measured number in place of the starting number.
-    public static final double TICKS_PER_INCH_BIOBUZZ_GOBILDA = 45.28;
-    public static final double TICKS_PER_INCH_PRACTICE_GOBILDA = 45.28;
-    public static final double TICKS_PER_INCH_PRACTICE_REV = 44.56;
+    // Type your measured number in place of the starting number.
+    public static final double TICKS_PER_INCH = 45.28;
     //
-    // WHERE THE STARTING NUMBERS COME FROM
-    // Each one is this formula, worked out once and rounded to two decimal places:
+    // WHERE THE STARTING NUMBER COMES FROM
+    // It is this formula, worked out once and rounded to two decimal places:
     //
-    //   goBILDA:  537.7 / (Math.PI * 96 / 25.4)  = 45.28
-    //   REV:      420   / (Math.PI * 3)          = 44.56
+    //   537.7 / (Math.PI * 96 / 25.4)  = 45.28
     //
     // In words: ticks in one turn of the wheel / inches the robot rolls in one turn of the wheel.
     //
-    //   537.7 and 420   Ticks in one turn of the wheel. The encoder counts 28 ticks per turn of the
-    //                   motor, and the gearbox turns the motor 19.2 times (goBILDA) or 15 times (REV)
-    //                   for each turn of the wheel: 28 x 15 = 420, and 28 x 19.2 is 537.6. goBILDA
-    //                   lists 537.7 because its exact gear ratio is a little over 19.2.
-    //   96 and 3        The wheel's diameter: 96 millimetres (goBILDA) or 3 inches (REV).
+    //   537.7           Ticks in one turn of the wheel. The encoder counts 28 ticks per turn of the
+    //                   motor, and the gearbox turns the motor 19.2 times for each turn of the wheel:
+    //                   28 x 19.2 is 537.6. goBILDA lists 537.7 because its exact gear ratio is a
+    //                   little over 19.2.
+    //   96              The wheel's diameter in millimetres.
     //   / 25.4          Turns millimetres into inches (25.4 mm = 1 inch): 96 / 25.4 = 3.780 inches.
     //   Math.PI         Java's name for pi, about 3.1416.
     //   Math.PI * diameter   The distance around the wheel (its circumference), which is how far the
-    //                   robot rolls in one turn: 3.1416 x 3.780 = 11.87 inches; 3.1416 x 3 = 9.425 inches.
+    //                   robot rolls in one turn: 3.1416 x 3.780 = 11.87 inches.
     //
-    //   So: 537.7 / 11.87 = 45.28 and 420 / 9.425 = 44.56.
+    //   So: 537.7 / 11.87 = 45.28.
     //
     // The formula assumes the wheel never slips and is exactly the size on the box. Meeting 5 checks
     // the number with a tape measure; Meeting 10 works the formula out by hand. If they disagree,
     // trust the tape.
 
-    // The code below uses the line for this robot. You do not need to change it.
-    public static final double TICKS_PER_INCH = StarterRobot.pick(
-            TICKS_PER_INCH_BIOBUZZ_GOBILDA, TICKS_PER_INCH_PRACTICE_GOBILDA, TICKS_PER_INCH_PRACTICE_REV);
     // Proportional gain (often written Kp): correction power = error * gain.
     // For turns: 10 degrees of error * 0.015 requests 0.15 power, before the power limit.
     public static final double TURN_PROPORTIONAL_GAIN = 0.015;
@@ -57,10 +50,10 @@ public final class Drive {
     private static final double LONG_DRIVE_POWER = 0.8;
     private static final double SHORT_DRIVE_INCHES = 24.0;
     public static final double TURN_POWER = 0.40;
-    // The BIOBUZZ drivetrain needs more power for a timed, in-place turn.
-    private static final double AUTOMATIC_TURN_POWER = StarterRobot.pick(0.60, TURN_POWER, TURN_POWER);
-    // Minimum power that moves the BIOBUZZ wheels during small in-place turn corrections.
-    static final double MINIMUM_PIVOT_POWER = StarterRobot.pick(0.18, 0.0, 0.0);
+    // Our drivetrain needs more power for a timed, in-place turn.
+    static final double AUTOMATIC_TURN_POWER = 0.60;
+    // Minimum power that moves our wheels during small in-place turn corrections.
+    static final double MINIMUM_PIVOT_POWER = 0.18;
     // Turns and short drives get four seconds. Longer drives get one extra second per 12 inches.
     public static final double COMMAND_TIMEOUT_SECONDS = 4.0;
     private static final double EXTRA_DRIVE_INCHES_PER_SECOND = 12.0;
@@ -100,6 +93,20 @@ public final class Drive {
         rightMotor = robot.rightDrive;
         this.headingSensor = headingSensor;
         resetPoseAtStart();
+    }
+
+    /**
+     * The checks every program that drives by itself makes at Start. Empty text means it may move.
+     * Otherwise the text says why it must stay still.
+     */
+    public static String whyNotReady(Heading.Hub heading) {
+        if (!heading.ready()) {
+            return "Not moving: Hub direction is not confirmed in Heading.java, or the IMU gives no heading";
+        }
+        if (!StarterRobot.MOTION_ENABLED) {
+            return "Not moving: MOTION_ENABLED is false in StarterRobot.java";
+        }
+        return "";
     }
 
     /** Establish the local position origin after the OpMode resets yaw at Start. */

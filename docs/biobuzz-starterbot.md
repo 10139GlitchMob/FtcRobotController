@@ -25,27 +25,24 @@ Written for FTC SDK 12.0.0. Nothing here has been tuned on our robots yet.
 | Which range needs which launcher speed | The table in `ShooterCalibration` |
 | Autonomous routes | The step lists in `Routes` |
 
-## Which robot
+## Hardware names
 
-`StarterRobot.ROBOT` chooses the hardware. Names must match the Driver Station
+The code is for the 2026-2027 goBILDA StarterBot. Names must match the Driver Station
 configuration exactly.
 
-| | `BIOBUZZ_GOBILDA` | `PRACTICE_GOBILDA` | `PRACTICE_REV` |
-|---|---|---|---|
-| Robot | 2026-2027 goBILDA StarterBot | 2025-2026 goBILDA StarterBot | 2025-2026 REV Starter Bot |
-| Drive motors | `left_drive` (forward), `right_drive` (reverse) | `left_drive` (reverse), `right_drive` (forward) | `leftDrive` (reverse), `rightDrive` (forward) |
-| Launcher | `launcher` | `launcher` | `flywheel` (reverse) |
-| Feeder | `windmill` servo (reverse) | `left_feeder` (reverse), `right_feeder` servos | `coreHex` motor (reverse) and `servo` agitator |
-| Intake | `intake` motor, `left_intake_servo`, `right_intake_servo` (reverse) | none | none |
-| Launcher speed, ticks/s | 1250 | 1125 | 1300 |
-| "At speed" means within | 50 | 50 | 100 |
-| Launcher P / F | 40 / 12.5 | 300 / 10 | the Hub's built-in values |
-| Ticks per inch to start from | 45.28 | 45.28 | 44.56 |
+| Part | Name in the configuration |
+|---|---|
+| Drive motors | `left_drive` (forward), `right_drive` (reverse) |
+| Launcher | `launcher` |
+| Feeder | `windmill` servo |
+| Intake | `intake` motor, `left_intake_servo`, `right_intake_servo` (reverse) |
+| Heading sensor | `imu` (the Control Hub's) |
+| Camera, for camera programs | `Webcam 1` |
 
-All three also use `imu` (the Control Hub's heading sensor) and, for camera programs,
-`Webcam 1`. The BIOBUZZ drive directions reflect the team's wheel test with the
-intake end as the front. The launcher and ticks-per-inch values are starting points.
-goBILDA's example code is kept unchanged under `vendor/gobilda/`.
+The starting numbers are launcher speed 1250 ticks/s, "at speed" within 50, launcher
+P / F 40 / 12.5, and 45.28 ticks per inch. The drive directions reflect the team's wheel
+test with the intake end as the front. goBILDA's example code is kept unchanged under
+`vendor/gobilda/`.
 
 ## Settings and where they live
 
@@ -54,12 +51,11 @@ A value used by one class lives in that class. A value several classes need live
 
 | Setting | File | Set it when |
 |---|---|---|
-| `ROBOT` | `StarterRobot` | You change robots. |
 | `MOTION_ENABLED` | `StarterRobot` | The drive-direction check passes. Programs that move by themselves stay still until then. |
 | `FEED_ENABLED` | `StarterRobot` | Shooting has been tested by hand. Camera-aimed feeding is off until then. |
 | `LAUNCHER_SPEED`, `LAUNCHER_SPEED_TOLERANCE`, `LAUNCHER_P`, `LAUNCHER_F` | `StarterRobot` | Meeting 13, or if the vendor values are clearly wrong. |
-| `LOGO`, `USB`, `MOUNTING_CONFIRMED` | `Heading` | The Hub's real mounting has been checked (below). Re-check after changing robots. |
-| `TICKS_PER_INCH_BIOBUZZ_GOBILDA`, `_PRACTICE_GOBILDA`, `_PRACTICE_REV` (one per robot), drive and turn gains, `DRIVE_POWER`, `AUTOMATIC_TURN_POWER`, `COMMAND_TIMEOUT_SECONDS` | `Drive` | Meetings 5 and 10. |
+| `LOGO`, `USB`, `MOUNTING_CONFIRMED` | `Heading` | The Hub's real mounting has been checked (below). Re-check after moving the Hub. |
+| `TICKS_PER_INCH`, drive and turn gains, `DRIVE_POWER`, `AUTOMATIC_TURN_POWER`, `COMMAND_TIMEOUT_SECONDS` | `Drive` | Meetings 5 and 10. |
 | Aim gain, maximum turn power, tolerance, `OFFSET_DEGREES` | `TagCamera` | Aiming wobbles, is slow, or shots land to one side. |
 | `RANGE_INCHES`, `SPEED_TICKS_PER_SECOND`, tuner step, cap, tap length, `TELEOP_FEED_DELAY_SECONDS`, `USE_CAMERA` | `ShooterCalibration` | Meeting 5, and again for each new robot or target. |
 | `FEED_SECONDS` | `ShotTimer` | Meeting 12. |
@@ -144,8 +140,7 @@ Rules worth knowing:
   outside the table's ranges, change that drive or measure more table rows.
 - **If the tags are not lined up within 3 seconds,** the shot is skipped and the route carries on.
 - **Turns and drives up to 24 inches have four seconds.** Straight-drive power is
-  capped at 40% up to 24 inches and 80% above 24 inches. Turn power is capped at 60%
-  on the BIOBUZZ StarterBot and 40% on the practice robots. Longer drives get one
+  capped at 40% up to 24 inches and 80% above 24 inches. Turn power is capped at 60%. Longer drives get one
   extra second per 12 inches beyond 24. A 96-inch drive has ten seconds. Longer
   distances need multiple steps.
 - **When a drive or turn fails or times out,** Autonomous Route stops that move,
@@ -178,5 +173,4 @@ Change one number at a time, and measure again after any change to the robot.
 ## Checking the code without a robot
 
 The tests in `TeamCode/src/test/java` use fake motors. Run them with
-`./gradlew :TeamCode:testDebugUnitTest`. They pass whichever robot `ROBOT` names, and
-they do not depend on the numbers students tune.
+`./gradlew :TeamCode:testDebugUnitTest`. They do not depend on the numbers students tune.

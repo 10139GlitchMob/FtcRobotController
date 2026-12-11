@@ -25,10 +25,10 @@ public final class TagCamera implements AutoCloseable {
     // Proportional gain (Kp): power per degree of aiming error.
     // An error of 10 degrees requests 0.15 power before applying the power limits.
     public static final double TURN_PROPORTIONAL_GAIN = 0.015;
-    public static final double MAXIMUM_TURN_POWER = StarterRobot.pick(0.30, 0.18, 0.18);
+    public static final double MAXIMUM_TURN_POWER = 0.30;
     public static final double TOLERANCE_DEGREES = 2.0;
-    // Aiming bearing measured with the BIOBUZZ shooter lined up with the cell.
-    public static final double OFFSET_DEGREES = StarterRobot.pick(-10.0, 0.0, 0.0);
+    // Aiming bearing measured with our shooter lined up with the cell.
+    public static final double OFFSET_DEGREES = -10.0;
     // The bearing must stay inside the tolerance this long before the robot counts as aimed.
     public static final double ALIGNED_SECONDS = 0.3;
     private final AprilTagProcessor tags;
@@ -76,6 +76,12 @@ public final class TagCamera implements AutoCloseable {
 
     public String targetName() {
         return targetName;
+    }
+
+    /** Follow the driver's alliance and cell choice, then read the camera. */
+    public void update(TargetSelection selection, boolean aimRequested) {
+        setTarget(selection.targetName());
+        update(aimRequested);
     }
 
     /** Read the camera now. Alignment dwell runs only while aiming is requested. */

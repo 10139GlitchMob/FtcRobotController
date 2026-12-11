@@ -33,10 +33,9 @@ public class TeleOpAim extends OpMode {
     public void init_loop() {
         telemetry.addData("Battery", robot.batteryStatus());
         selection.update(gamepad1, true);
-        aim.setTarget(selection.targetName());
-        aim.update(false);
+        aim.update(selection, false);
         showSelection();
-        telemetry.addLine("D-pad LEFT: red | RIGHT: blue | UP: SCORING (far side) | DOWN: AUDIENCE");
+        telemetry.addLine(TargetSelection.DPAD_HELP);
         telemetry.addLine(selection.ready() ? "Selection ready. Confirm the cell is upward-facing."
                 : "Select BOTH alliance and cell before Start. No assisted motion without selection.");
     }
@@ -62,12 +61,11 @@ public class TeleOpAim extends OpMode {
     public void loop() {
         boolean aimHeld = gamepad1.a;
         boolean spinHeld = gamepad1.right_bumper;
-        boolean reverseWindmill = gamepad1.b && robot.windmillServo != null;
+        boolean reverseWindmill = gamepad1.b;
         boolean spinRequested = spinHeld && !reverseWindmill;
         // Change cells only with aim and launch released. A blocked press must be released/repressed.
         selection.update(gamepad1, !aimHeld && !spinHeld);
-        aim.setTarget(selection.targetName());
-        aim.update(aimHeld);
+        aim.update(selection, aimHeld);
         double tableSpeed = ShooterCalibration.speedFor(aim.range);
         boolean rangeCovered = Double.isFinite(tableSpeed);
         boolean useCameraSpeed = aimHeld && aim.fresh && rangeCovered;

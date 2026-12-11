@@ -9,6 +9,10 @@ import com.qualcomm.robotcore.hardware.Gamepad;
  * No hardware is read or moved here.
  */
 public final class TargetSelection {
+    /** The INIT help line every program that picks a target shows on the Driver Station. */
+    public static final String DPAD_HELP =
+            "D-pad LEFT/RIGHT: red/blue | UP/DOWN: SCORING (far side) / AUDIENCE cell";
+
     private String alliance;
     private String cell;
     private boolean locked;

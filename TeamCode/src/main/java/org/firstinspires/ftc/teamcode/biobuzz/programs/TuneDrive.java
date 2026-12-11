@@ -80,8 +80,9 @@ public class TuneDrive extends OpMode {
 
     @Override
     public void start() {
-        if (!heading.ready()) {
-            result = "Heading sensor (IMU) mounting unconfirmed or heading unavailable";
+        String whyNot = Drive.whyNotReady(heading);
+        if (!whyNot.isEmpty()) {
+            result = whyNot;
             return;
         }
         heading.resetAtStart();
@@ -89,8 +90,8 @@ public class TuneDrive extends OpMode {
         initialLeft = robot.leftDrive.getCurrentPosition();
         initialRight = robot.rightDrive.getCurrentPosition();
         timer.reset();
-        if (!chosen || !StarterRobot.MOTION_ENABLED) {
-            result = "Select a command and enable calibrated motion";
+        if (!chosen) {
+            result = "Not moving: select a command during INIT";
             return;
         }
         if (turn) {

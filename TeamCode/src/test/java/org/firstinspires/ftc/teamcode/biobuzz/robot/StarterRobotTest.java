@@ -56,35 +56,6 @@ public class StarterRobotTest {
                         && intake.power == 0 && leftServo.power == 0 && rightServo.power == 0
                         && feeder.power == 0);
 
-        // Last season's practice robot: two feeders, and no intake to run.
-        StarterRobot practice = new StarterRobot();
-        TestHardware.Motor feederA = new TestHardware.Motor();
-        TestHardware.Motor feederB = new TestHardware.Motor();
-        practice.launcher = wheel.device(DcMotorEx.class);
-        practice.leftFeeder = feederA.device(CRServo.class);
-        practice.rightFeeder = feederB.device(CRServo.class);
-        practice.setIntakePower(1);
-        practice.setLauncherSpeed(900);
-        practice.setFeederRunning(true);
-        assertTrue("both feeders run together", wheel.requestedSpeed == 900 && feederA.power == 1 && feederB.power == 1);
-        practice.setFeederRunning(true, true);
-        assertTrue("reverse is limited to the windmill", feederA.power == 0 && feederB.power == 0);
-        practice.setFeederRunning(true);
-        practice.stop();
-        assertTrue("Stop zeros both feeders", wheel.requestedSpeed == 0 && feederA.power == 0 && feederB.power == 0);
-
-        // Last season's REV practice robot: a feeder motor and an agitator servo.
-        StarterRobot rev = new StarterRobot();
-        TestHardware.Motor coreHex = new TestHardware.Motor();
-        TestHardware.Motor agitator = new TestHardware.Motor();
-        rev.launcher = wheel.device(DcMotorEx.class);
-        rev.feederMotor = coreHex.device(DcMotor.class);
-        rev.agitator = agitator.device(CRServo.class);
-        rev.setFeederRunning(true);
-        assertTrue("feeder motor and agitator run together", coreHex.power == 1 && agitator.power == 1);
-        rev.stop();
-        assertTrue("Stop zeros the feeder motor and agitator", coreHex.power == 0 && agitator.power == 0);
-
         StarterRobot partlyInitialized = new StarterRobot();
         partlyInitialized.leftDrive = left.device(DcMotor.class);
         left.power = 0.5;

@@ -87,7 +87,7 @@ public class DriveTest {
 
         drive.turnDegrees(-90, 21);
         assertEquals(Drive.Result.RUNNING, drive.update(21.1));
-        double turnPower = StarterRobot.pick(0.60, Drive.TURN_POWER, Drive.TURN_POWER);
+        double turnPower = Drive.AUTOMATIC_TURN_POWER;
         assertEquals(-turnPower, left.power, 1e-9);
         assertEquals(turnPower, right.power, 1e-9);
         assertEquals(Drive.Result.FAULT, drive.update(25));
@@ -100,8 +100,7 @@ public class DriveTest {
         TestHardware.Motor right = new TestHardware.Motor();
         TestHardware.FakeHeading heading = new TestHardware.FakeHeading();
         Drive drive = new Drive(TestHardware.robot(left, right), heading);
-        double expectedPower = StarterRobot.pick(0.18, 3.1 * Drive.TURN_PROPORTIONAL_GAIN,
-                3.1 * Drive.TURN_PROPORTIONAL_GAIN);
+        double expectedPower = Drive.MINIMUM_PIVOT_POWER;
         drive.turnDegrees(90, 0);
 
         heading.value = 86.9;

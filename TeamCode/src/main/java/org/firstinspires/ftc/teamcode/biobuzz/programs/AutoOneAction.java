@@ -41,13 +41,10 @@ public class AutoOneAction extends OpMode {
 
     @Override
     public void start() {
-        // These two checks are the mentor's setup switches. Without them the robot stays still.
-        if (!heading.ready()) {
-            fail("Not moving: Hub direction is not confirmed in Heading.java");
-            return;
-        }
-        if (!StarterRobot.MOTION_ENABLED) {
-            fail("Not moving: MOTION_ENABLED is false in StarterRobot.java");
+        // These checks are the mentor's setup switches. Without them the robot stays still.
+        String whyNot = Drive.whyNotReady(heading);
+        if (!whyNot.isEmpty()) {
+            fail(whyNot);
             return;
         }
         heading.resetAtStart();

@@ -82,18 +82,7 @@ public class TuneLauncherPidf extends OpMode {
         wasSpinning = spinning;
         boolean yPressed = gamepad1.y && !wasY;
         wasY = gamepad1.y;
-        if (!spinning) {
-            launcher.stop();
-        } else {
-            if (yPressed) {
-                launcher.startShot(now, target, ShooterCalibration.FEED_PULSE_SECONDS);
-            }
-            if (launcher.shooting()) {
-                launcher.updateShot(now, true);
-            } else {
-                robot.setLauncherSpeed(target);
-            }
-        }
+        launcher.holdToSpinTapToShoot(now, spinning, yPressed, target, ShooterCalibration.FEED_PULSE_SECONDS);
 
         // 3. Measure: how long to reach speed, how far it dips on a shot, how long to recover.
         double measured = robot.launcher.getVelocity();

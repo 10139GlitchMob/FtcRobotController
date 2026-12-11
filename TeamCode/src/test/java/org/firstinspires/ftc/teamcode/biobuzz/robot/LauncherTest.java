@@ -5,7 +5,7 @@ import com.qualcomm.robotcore.hardware.*;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-/** The launcher sequence, run against fake devices on each kind of robot. */
+/** The launcher sequence, run against fake devices. */
 public class LauncherTest {
     private final TestHardware.Motor wheel=new TestHardware.Motor(), intake=new TestHardware.Motor(),
             left=new TestHardware.Motor(), right=new TestHardware.Motor(), feed=new TestHardware.Motor();
@@ -72,22 +72,19 @@ public class LauncherTest {
         assertEquals(ShotTimer.State.DONE,launcher.updateShot(.52,true));
     }
 
-    @Test public void practiceRobotsFeedWithTheirOwnParts() {
-        TestHardware.Motor a=new TestHardware.Motor(), b=new TestHardware.Motor();
-        StarterRobot gobilda=new StarterRobot();
-        gobilda.launcher=wheel.device(DcMotorEx.class);
-        gobilda.leftFeeder=a.device(CRServo.class); gobilda.rightFeeder=b.device(CRServo.class);
-        StarterRobot rev=new StarterRobot();
-        rev.launcher=wheel.device(DcMotorEx.class);
-        rev.feederMotor=a.device(DcMotor.class); rev.agitator=b.device(CRServo.class);
-        for (StarterRobot robot : new StarterRobot[]{gobilda,rev}) {
-            Launcher launcher=new Launcher(robot);
-            wheel.measuredSpeed=1000;
-            launcher.startShot(0,1000,ShotTimer.FEED_SECONDS); launcher.updateShot(0,true);
-            assertEquals(ShotTimer.State.FEED,launcher.updateShot(.31,true));
-            assertTrue(a.power==1 && b.power==1); // and no crash from the missing intake
-            launcher.stop();
-            assertTrue(a.power==0 && b.power==0 && wheel.requestedSpeed==0);
-        }
+    @Test public void tunerControlsSpinTapToShootAndStopOnRelease() {
+        Launcher launcher=new Launcher(biobuzzRobot());
+        wheel.measuredSpeed=1000;
+        launcher.holdToSpinTapToShoot(0,true,false,1000,.2);
+        assertTrue("holding spins without feeding", wheel.requestedSpeed==1000 && feed.power==0 && !launcher.shooting());
+        launcher.holdToSpinTapToShoot(0,true,true,1000,.2);
+        assertTrue("a tap starts one shot", launcher.shooting());
+        launcher.holdToSpinTapToShoot(.31,true,false,1000,.2);
+        assertEquals("feeds once at speed",1,feed.power,0);
+        launcher.holdToSpinTapToShoot(.52,true,false,1000,.2);
+        assertTrue("the shot ends and the wheel keeps spinning",
+                !launcher.shooting() && feed.power==0 && wheel.requestedSpeed==1000);
+        launcher.holdToSpinTapToShoot(.6,false,false,1000,.2);
+        assertTrue("letting go stops everything", wheel.requestedSpeed==0 && feed.power==0);
     }
 }

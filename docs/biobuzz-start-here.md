@@ -32,12 +32,11 @@ in three folders:
 
 ## Run a program
 
-1. Check `ROBOT` in `robot/StarterRobot.java` names the robot on the table.
-2. Build and install from Android Studio. Saving a file does not update the robot.
-3. Pick the program on the Driver Station and press **INIT**. Read the screen. The
+1. Build and install from Android Studio. Saving a file does not update the robot.
+2. Pick the program on the Driver Station and press **INIT**. Read the screen. The
    `Battery` line shows the voltage and GOOD, SWAP or CHARGE.
-4. Put the robot on its start mark. Clear the area. One person keeps a hand on **STOP**.
-5. Press **START**. When the motion ends, write down what the screen says, press
+3. Put the robot on its start mark. Clear the area. One person keeps a hand on **STOP**.
+4. Press **START**. When the motion ends, write down what the screen says, press
    **STOP**, and only then go to the robot.
 
 Programs that move by themselves stay still until the mentor has set the setup
@@ -87,12 +86,11 @@ Change one number at a time, build, and repeat the same test.
 
 | Step | What to do | Where the number is |
 |---|---|---|
-| 1. Which robot | Tell the code which robot it is on. | `ROBOT` in `robot/StarterRobot.java` |
-| 2. Drive direction | Wheels off the floor: stick forward rolls both sides forward. | `robot/StarterRobot.java` |
-| 3. Hub direction | The [Hub check](biobuzz-starterbot.md#check-the-hub-direction-before-any-automatic-driving). | `LOGO`, `USB`, `MOUNTING_CONFIRMED` in `robot/Heading.java` |
-| 4. Distance and turns | Tune Drive: ask for 24 inches and 90 degrees, measure with a tape. | Your robot's `TICKS_PER_INCH_…` line in `robot/Drive.java` |
-| 5. Shooting | Tune Shooter: find the speed that hits from each range. | The table in `settings/ShooterCalibration.java` |
-| 6. Route | Autonomous Route with dry run on, until it ends in the right place. | Your list in `settings/Routes.java` |
+| 1. Drive direction | Wheels off the floor: stick forward rolls both sides forward. | `robot/StarterRobot.java` |
+| 2. Hub direction | The [Hub check](biobuzz-starterbot.md#check-the-hub-direction-before-any-automatic-driving). | `LOGO`, `USB`, `MOUNTING_CONFIRMED` in `robot/Heading.java` |
+| 3. Distance and turns | Tune Drive: ask for 24 inches and 90 degrees, measure with a tape. | `TICKS_PER_INCH` in `robot/Drive.java` |
+| 4. Shooting | Tune Shooter: find the speed that hits from each range. | The table in `settings/ShooterCalibration.java` |
+| 5. Route | Autonomous Route with dry run on, until it ends in the right place. | Your list in `settings/Routes.java` |
 | 7. Shooting in autonomous | Dry run off, after `FEED_ENABLED` is set. | `FEED_SECONDS` in `robot/ShotTimer.java` |
 
 Start each measuring session on a battery that says GOOD. If it says SWAP, change it and

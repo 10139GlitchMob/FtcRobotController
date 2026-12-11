@@ -70,7 +70,6 @@ public class CheckDriveMotors extends OpMode {
     }
 
     private void showInstructions() {
-        telemetry.addData("Robot", StarterRobot.ROBOT);
         telemetry.addData("Configured left motor port", robot.leftDrive.getPortNumber());
         telemetry.addData("Configured right motor port", robot.rightDrive.getPortNumber());
         telemetry.addLine("Lift the drive wheels. After START, hold D-pad LEFT or RIGHT for one pulse.");

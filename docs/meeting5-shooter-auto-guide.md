@@ -6,6 +6,9 @@ Meeting 5 lesson (`lessons/0005-build-and-structure-our-teleop.html` in the ftc-
 BIOBUZZ manual, Team Update 03, and FTC SDK 12.0.0.
 
 **Robot:** one of last season's practice robots, goBILDA or REV, whichever has the webcam. The BIOBUZZ StarterBot kit has not arrived.
+
+> **Note (December 2026):** the code no longer supports last season's practice robots, so the
+> `ROBOT` setting and the practice-robot hardware names below are kept only as a record of this meeting.
 **Field:** none. A tape rectangle on a wall is the hive opening; tape on the floor is the
 start line and the parking zone.
 **Result:** checked ticks per inch and turns, a measured range-to-speed table, and one autonomous path that ends in the box.

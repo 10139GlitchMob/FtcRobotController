@@ -73,12 +73,9 @@ public class AutoFollowRoute extends OpMode {
     public void start() {
         stepIssues.clear();
         // The same checks as Meeting 9, plus one: a route must have been chosen.
-        if (!heading.ready()) {
-            fail("Not moving: Hub direction is not confirmed in Heading.java");
-            return;
-        }
-        if (!StarterRobot.MOTION_ENABLED) {
-            fail("Not moving: MOTION_ENABLED is false in StarterRobot.java");
+        String whyNot = Drive.whyNotReady(heading);
+        if (!whyNot.isEmpty()) {
+            fail(whyNot);
             return;
         }
         if (route == null || !routeChosen) {
@@ -282,12 +279,11 @@ public class AutoFollowRoute extends OpMode {
         }
         wasX = gamepad1.x;
         route = Routes.select(selection.targetName(), routeB);
-        aim.setTarget(selection.targetName());
-        aim.update(false);
+        aim.update(selection, false);
     }
 
     private void showChoices() {
-        telemetry.addLine("D-pad LEFT/RIGHT: red/blue.  UP/DOWN: SCORING (far side) / AUDIENCE cell.");
+        telemetry.addLine(TargetSelection.DPAD_HELP);
         telemetry.addLine("Default A: Leave.  Default B: Leave + Park.  X: dry run on/off for shots.");
         telemetry.addData("Alliance / cell", "%s / %s", selection.allianceLabel(), selection.cellLabel());
         telemetry.addData("A/B", !routeChosen ? "NOT SELECTED" : routeB ? "B" : "A");
