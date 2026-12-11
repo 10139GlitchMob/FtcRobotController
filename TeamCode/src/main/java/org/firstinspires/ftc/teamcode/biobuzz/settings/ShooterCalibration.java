@@ -22,6 +22,11 @@ public final class ShooterCalibration {
     // In TeleOp, how long the wheel must stay at speed after A and right bumper are held before
     // the first ball feeds. Raise it if first shots fall short. It used to be a fixed 1.0 seconds.
     public static final double TELEOP_SETTLE_SECONDS = 0.2;
+    // In TeleOp, after the camera loses the tag, the robot estimates the range from how far and which
+    // way it has driven (RangeEstimate) and uses the table speed for that range. Wheel slip adds error
+    // with every inch, so the estimate is dropped after this many inches of driving, forward and back
+    // both counting; then the default speed is used. Turning in place does not count.
+    public static final double RANGE_ESTIMATE_LIMIT_INCHES = 12;
 
     // OUR MEASURED TABLE. Empty means "not measured yet", and the robot will not feed by itself.
     // Copy rows from the shooting worksheet: closest range first, one speed per range.

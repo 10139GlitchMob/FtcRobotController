@@ -29,6 +29,11 @@ public final class TagCamera implements AutoCloseable {
     public static final double TOLERANCE_DEGREES = 2.0;
     // Aiming bearing measured with our shooter lined up with the cell.
     public static final double OFFSET_DEGREES = -10.0;
+    // Which way the camera points, in degrees clockwise from the robot's front (the intake end):
+    // 0 if it looks out the front, 180 if it looks out the back. Only TeleOp's range estimate uses it.
+    // To check: open TuneShooter with a tag in view and drive forward a little. If the range
+    // gets SHORTER the camera looks out the front (0); if it gets LONGER it looks out the back (180).
+    public static final double CAMERA_FACING_DEGREES = 0;
     // The bearing must stay inside the tolerance this long before the robot counts as aimed.
     public static final double ALIGNED_SECONDS = 0.3;
     private final AprilTagProcessor tags;

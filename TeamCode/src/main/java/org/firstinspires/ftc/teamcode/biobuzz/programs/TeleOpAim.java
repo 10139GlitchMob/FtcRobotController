@@ -27,6 +27,11 @@ public class TeleOpAim extends OpMode {
     private final HeldFor settleHold = new HeldFor();
     private boolean wheelSettled;
     private boolean settledOnCameraSpeed;
+    // Heading is used only to estimate the range after the camera loses the tag.
+    private Heading.Hub heading;
+    private final RangeEstimate rangeEstimate = new RangeEstimate(TagCamera.CAMERA_FACING_DEGREES,
+            Drive.TICKS_PER_INCH, ShooterCalibration.RANGE_ESTIMATE_LIMIT_INCHES);
+    private String estimateTarget = "";
     // Gamepad feedback: one short buzz when a held shot is ready to feed, and the light bar in the
     // alliance colour. It buzzes once per shot, not for every ball.
     private boolean wasReadyToFeed;
@@ -36,6 +41,7 @@ public class TeleOpAim extends OpMode {
     public void init() {
         robot.init(hardwareMap);
         aim = new TagCamera(hardwareMap);
+        heading = new Heading.Hub(hardwareMap);
         selection.restoreFromAuto();
     }
 
@@ -79,16 +85,23 @@ public class TeleOpAim extends OpMode {
         // Change cells only with aim and launch released. A blocked press must be released/repressed.
         selection.update(gamepad1, !aimHeld && !spinHeld);
         aim.update(selection, aimHeld);
-        double tableSpeed = ShooterCalibration.speedFor(aim.range);
-        boolean rangeCovered = Double.isFinite(tableSpeed);
-        boolean useCameraSpeed = aimHeld && aim.fresh && rangeCovered;
+        // The camera's range, or after the tag drops out, an estimate from how far the robot drove.
+        if (!selection.targetName().equals(estimateTarget)) {
+            estimateTarget = selection.targetName();
+            rangeEstimate.forget();
+        }
+        double forwardTicks = (robot.leftDrive.getCurrentPosition() + robot.rightDrive.getCurrentPosition()) / 2.0;
+        double range = rangeEstimate.update(aim.fresh ? aim.range : Double.NaN,
+                aim.fresh ? aim.bearing : Double.NaN, heading.degrees(), forwardTicks);
+        double tableSpeed = ShooterCalibration.speedFor(range);
+        boolean useCameraSpeed = aimHeld && Double.isFinite(tableSpeed);
         double wantedSpeed = useCameraSpeed ? tableSpeed : StarterRobot.LAUNCHER_SPEED;
         boolean feedRequested = aimHeld && spinRequested && selection.ready()
                 && StarterRobot.MOTION_ENABLED && StarterRobot.FEED_ENABLED;
         double now = clock.seconds();
         boolean aimTimedOut = aimHold.longEnough(now, aimHeld, AIM_TIMEOUT_SECONDS);
         boolean speedReady = robot.launcherAtSpeed(wantedSpeed);
-        // A new press, or a change in speed source (the camera finds or loses the tag), settles again.
+        // A new press, or a change in speed source (camera or estimate starts or runs out), settles again.
         if (!feedRequested || useCameraSpeed != settledOnCameraSpeed) {
             wheelSettled = false;
             settleHold.reset();
@@ -157,6 +170,9 @@ public class TeleOpAim extends OpMode {
         }
         if (!useCameraSpeed) {
             return "no tag: shooting at preset speed";
+        }
+        if (!aim.fresh) {
+            return "no tag: speed for estimated range";
         }
         return aim.aligned || aimTimedOut ? "about to shoot" : "lining up";
     }
