@@ -45,7 +45,8 @@ public class AutoFollowRoute extends OpMode {
     // What the drive team chose in INIT.
     private final TargetSelection selection = new TargetSelection();
     private boolean routeB;
-    private boolean dryRun = true;
+    // Off by default so a match always shoots. Press X in INIT to practise a route without shooting.
+    private boolean dryRun = false;
     private boolean wasX;
 
     // Where we are in the route.
