@@ -283,6 +283,9 @@ public class AutoFollowRoute extends OpMode {
     }
 
     private void showChoices() {
+        if (!aim.present()) {
+            telemetry.addLine("CAMERA MISSING: the route still drives, but shots are skipped");
+        }
         telemetry.addLine(TargetSelection.DPAD_HELP);
         telemetry.addLine("Default A: Leave.  Default B: Leave + Park.  X: dry run on/off for shots.");
         telemetry.addData("Alliance / cell", "%s / %s", selection.allianceLabel(), selection.cellLabel());

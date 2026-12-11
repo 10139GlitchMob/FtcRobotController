@@ -53,7 +53,7 @@ public class TeleOpAim extends OpMode {
         telemetry.addData("Alliance", selection.allianceLabel());
         telemetry.addData("Cell", selection.cellLabel());
         telemetry.addData("Target", selection.targetName());
-        telemetry.addData("Camera / FPS", "%s / %.1f", aim.cameraState(), aim.framesPerSecond());
+        telemetry.addData("Camera / FPS", "%s / %.1f", aim.cameraStatus(), aim.framesPerSecond());
         telemetry.addData("Selected tag visible / fresh", "%s / %s", aim.target != null, aim.fresh);
     }
 
