@@ -25,6 +25,10 @@ public final class Routes {
     // The Loading Zone extends approximately 11 in from the wall.
     private static final double PARK_REVERSE_INCHES = -12;
 
+    // Used when no alliance or cell was picked in INIT, so the robot still earns Leave.
+    public static final Step[] LEAVE_ONLY = {
+            drive(LEAVE_INCHES),
+    };
     public static final Step[] RED_AUDIENCE_A = {
             drive(LEAVE_INCHES),
     };

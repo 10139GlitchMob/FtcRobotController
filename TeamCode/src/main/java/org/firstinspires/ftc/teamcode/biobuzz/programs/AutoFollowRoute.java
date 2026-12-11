@@ -12,6 +12,7 @@ import java.util.List;
 /**
  * The full autonomous. It is AutoOneAction with a LIST of steps instead of one drive.
  * The list is a route in Routes.java. In INIT the drive team chooses which route.
+ * With no choice, it runs route A, or LEAVE_ONLY when no alliance and cell were picked.
  * start() begins the first step. loop() checks on the current step and, when it is DONE,
  * begins the next one.
  *
@@ -44,7 +45,6 @@ public class AutoFollowRoute extends OpMode {
     // What the drive team chose in INIT.
     private final TargetSelection selection = new TargetSelection();
     private boolean routeB;
-    private boolean routeChosen;
     private boolean dryRun = true;
     private boolean wasX;
 
@@ -77,10 +77,6 @@ public class AutoFollowRoute extends OpMode {
         String whyNot = Drive.whyNotReady(heading);
         if (!whyNot.isEmpty()) {
             fail(whyNot);
-            return;
-        }
-        if (route == null || !routeChosen) {
-            fail("Not moving: choose alliance, cell and route A or B in INIT");
             return;
         }
         selection.saveForTeleOp();
@@ -270,33 +266,35 @@ public class AutoFollowRoute extends OpMode {
         selection.update(gamepad1, true);
         if (gamepad1.a && !gamepad1.b) {
             routeB = false;
-            routeChosen = true;
         }
         if (gamepad1.b && !gamepad1.a) {
             routeB = true;
-            routeChosen = true;
         }
         if (gamepad1.x && !wasX) {
             dryRun = !dryRun;
         }
         wasX = gamepad1.x;
         route = Routes.select(selection.targetName(), routeB);
+        if (route == null) {
+            route = Routes.LEAVE_ONLY;
+        }
         aim.update(selection, false);
     }
 
     private void showChoices() {
+        String whyNot = Drive.whyNotReady(heading);
+        telemetry.addData("READY", !whyNot.isEmpty() ? "NO. " + whyNot.replace("Not moving: ", "")
+                : selection.ready() ? "YES" : "YES, but Leave only: pick alliance and cell");
         if (!aim.present()) {
             telemetry.addLine("CAMERA MISSING: the route still drives, but shots are skipped");
         }
         telemetry.addLine(TargetSelection.DPAD_HELP);
-        telemetry.addLine("Default A: Leave.  Default B: Leave + Park.  X: dry run on/off for shots.");
+        telemetry.addLine("A: Leave (default).  B: Leave + Park.  X: dry run on/off for shots.");
         telemetry.addData("Alliance / cell", "%s / %s", selection.allianceLabel(), selection.cellLabel());
-        telemetry.addData("A/B", !routeChosen ? "NOT SELECTED" : routeB ? "B" : "A");
-        if (routeChosen && route != null) {
-            boolean hasShot = java.util.Arrays.stream(route).anyMatch(step -> step.kind == Routes.Kind.AIM_AND_SHOOT);
-            telemetry.addData("Shooting", !hasShot ? "Drive-only route" : dryRun ? "DRY RUN" : "ON");
-        }
-        telemetry.addData("Route", route == null ? "Choose alliance and cell" : java.util.Arrays.toString(route));
+        telemetry.addData("A/B", routeB ? "B" : "A");
+        boolean hasShot = java.util.Arrays.stream(route).anyMatch(step -> step.kind == Routes.Kind.AIM_AND_SHOOT);
+        telemetry.addData("Shooting", !hasShot ? "Drive-only route" : dryRun ? "DRY RUN" : "ON");
+        telemetry.addData("Route", java.util.Arrays.toString(route));
         telemetry.addData("Tag range inches / bearing degrees now", "%.1f / %.1f", aim.range, aim.bearing);
         telemetry.addData("Speed table covers this range", ShooterCalibration.covers(aim.range));
         telemetry.addData("Speed table problem", ShooterCalibration.tableProblem());
