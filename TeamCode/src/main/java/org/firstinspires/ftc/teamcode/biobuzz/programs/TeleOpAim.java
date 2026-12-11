@@ -23,8 +23,10 @@ public class TeleOpAim extends OpMode {
     private final TargetSelection selection = new TargetSelection();
     private final ElapsedTime clock = new ElapsedTime();
     private final HeldFor aimHold = new HeldFor();
-    private final HeldFor cameraFeedHold = new HeldFor();
-    private final HeldFor presetFeedHold = new HeldFor();
+    // Feeding waits until the wheel has held its speed for a moment after A + RB are pressed.
+    private final HeldFor settleHold = new HeldFor();
+    private boolean wheelSettled;
+    private boolean settledOnCameraSpeed;
     // Gamepad feedback: one short buzz when a held shot is ready to feed, and the light bar in the
     // alliance colour. It buzzes once per shot, not for every ball.
     private boolean wasReadyToFeed;
@@ -51,8 +53,8 @@ public class TeleOpAim extends OpMode {
     @Override
     public void start() {
         aimHold.reset();
-        cameraFeedHold.reset();
-        presetFeedHold.reset();
+        settleHold.reset();
+        wheelSettled = false;
         selection.lockAlliance();
         aim.setTarget(selection.targetName());
     }
@@ -85,15 +87,18 @@ public class TeleOpAim extends OpMode {
                 && StarterRobot.MOTION_ENABLED && StarterRobot.FEED_ENABLED;
         double now = clock.seconds();
         boolean aimTimedOut = aimHold.longEnough(now, aimHeld, AIM_TIMEOUT_SECONDS);
-        // A change in speed source starts a fresh hold, including when the camera loses the tag.
-        boolean cameraDelayDone = cameraFeedHold.longEnough(now, feedRequested && useCameraSpeed,
-                ShooterCalibration.TELEOP_FEED_DELAY_SECONDS);
-        boolean presetDelayDone = presetFeedHold.longEnough(now, feedRequested && !useCameraSpeed,
-                ShooterCalibration.TELEOP_FEED_DELAY_SECONDS);
-        boolean feedDelayDone = cameraDelayDone || presetDelayDone;
-        // With a usable tag, wait for alignment or let the driver's held shot proceed at the limit.
-        boolean readyToFeed = feedDelayDone && (!aim.fresh || aim.aligned || aimTimedOut);
         boolean speedReady = robot.launcherAtSpeed(wantedSpeed);
+        // A new press, or a change in speed source (the camera finds or loses the tag), settles again.
+        if (!feedRequested || useCameraSpeed != settledOnCameraSpeed) {
+            wheelSettled = false;
+            settleHold.reset();
+        }
+        settledOnCameraSpeed = useCameraSpeed;
+        if (settleHold.longEnough(now, feedRequested && speedReady, ShooterCalibration.TELEOP_SETTLE_SECONDS)) {
+            wheelSettled = true;
+        }
+        // With a usable tag, wait for alignment or let the driver's held shot proceed at the limit.
+        boolean readyToFeed = wheelSettled && (!aim.fresh || aim.aligned || aimTimedOut);
         boolean feed = readyToFeed && speedReady;
         updateDriving(aimHeld, aimTimedOut);
         updateLauncherAndIntake(aimHeld, spinRequested, wantedSpeed, feed, reverseWindmill);

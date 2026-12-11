@@ -19,8 +19,9 @@ public final class ShooterCalibration {
     public static final double MAXIMUM_SPEED = 1800;
     // How long the feeder runs for one tap of Y. It is a time, not a ball counter.
     public static final double FEED_PULSE_SECONDS = 0.20;
-    // How long to hold A and right bumper on the same speed source before TeleOp can feed.
-    public static final double TELEOP_FEED_DELAY_SECONDS = 1.0;
+    // In TeleOp, how long the wheel must stay at speed after A and right bumper are held before
+    // the first ball feeds. Raise it if first shots fall short. It used to be a fixed 1.0 seconds.
+    public static final double TELEOP_SETTLE_SECONDS = 0.2;
 
     // OUR MEASURED TABLE. Empty means "not measured yet", and the robot will not feed by itself.
     // Copy rows from the shooting worksheet: closest range first, one speed per range.
