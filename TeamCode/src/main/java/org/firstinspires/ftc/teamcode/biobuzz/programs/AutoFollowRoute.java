@@ -20,7 +20,8 @@ import java.util.List;
  * the robot back to the way it was facing, so the rest of the route still lines up.
  * If the tags cannot be seen, or the shot is not allowed, the robot skips the shot and carries on.
  */
-@Autonomous(name = "Autonomous Route", group = "BIOBUZZ")
+// When Autonomous ends, the Driver Station loads this TeleOp, ready for INIT.
+@Autonomous(name = "Autonomous Route", group = "BIOBUZZ", preselectTeleOp = "TeleOp with Aiming")
 public class AutoFollowRoute extends OpMode {
     // Stop everything at this time, whatever is happening. AUTO lasts 30 seconds.
     static final double TOTAL_TIMEOUT_SECONDS = 28.0;
