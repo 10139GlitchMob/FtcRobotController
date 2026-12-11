@@ -4,6 +4,7 @@ import org.firstinspires.ftc.teamcode.biobuzz.settings.*;
 import org.firstinspires.ftc.teamcode.biobuzz.robot.*;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.vision.VisionPortal;
 
@@ -24,6 +25,10 @@ public class TeleOpAim extends OpMode {
     private final HeldFor aimHold = new HeldFor();
     private final HeldFor cameraFeedHold = new HeldFor();
     private final HeldFor presetFeedHold = new HeldFor();
+    // Gamepad feedback: one short buzz when a held shot is ready to feed, and the light bar in the
+    // alliance colour. It buzzes once per shot, not for every ball.
+    private boolean wasReadyToFeed;
+    private String lightBarAlliance = "";
 
     @Override
     public void init() {
@@ -37,6 +42,7 @@ public class TeleOpAim extends OpMode {
         telemetry.addData("Battery", robot.batteryStatus());
         selection.update(gamepad1, true);
         aim.update(selection, false);
+        showAllianceOnGamepad();
         showTarget();
         showCamera();
         telemetry.addLine(selection.ready() ? "Ready. Check the cell faces up." : TargetSelection.DPAD_HELP);
@@ -91,6 +97,11 @@ public class TeleOpAim extends OpMode {
         boolean feed = readyToFeed && speedReady;
         updateDriving(aimHeld, aimTimedOut);
         updateLauncherAndIntake(aimHeld, spinRequested, wantedSpeed, feed, reverseWindmill);
+        if (readyToFeed && !wasReadyToFeed) {
+            gamepad1.rumble(200);
+        }
+        wasReadyToFeed = readyToFeed;
+        showAllianceOnGamepad();
 
         // The driver's screen: what we aim at, what the shooter is doing, and only real problems.
         showTarget();
@@ -104,6 +115,20 @@ public class TeleOpAim extends OpMode {
         String tableProblem = ShooterCalibration.tableProblem();
         if (!tableProblem.isEmpty()) {
             telemetry.addData("Speed table problem", tableProblem);
+        }
+    }
+
+    /** Light the gamepad in the alliance colour. Only gamepads with a light bar (PS4, PS5) show it. */
+    private void showAllianceOnGamepad() {
+        String alliance = selection.allianceLabel();
+        if (alliance.equals(lightBarAlliance)) {
+            return;
+        }
+        lightBarAlliance = alliance;
+        if (alliance.equals("RED")) {
+            gamepad1.setLedColor(1, 0, 0, Gamepad.LED_DURATION_CONTINUOUS);
+        } else if (alliance.equals("BLUE")) {
+            gamepad1.setLedColor(0, 0, 1, Gamepad.LED_DURATION_CONTINUOUS);
         }
     }
 
