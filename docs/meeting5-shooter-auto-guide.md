@@ -51,8 +51,9 @@ across and will not feed through that launcher.
 
 **Why RED AUDIENCE:** Figure 10-2 shows the red hive starting the match with its
 audience-side CELL facing up. For blue it is the far-side CELL (`BLUE SCORING`). SCORING is
-FIRST's name for the tags on the side of the field opposite the audience; the INIT screen shows it as `SCORING (far side)`.
-In INIT, D-pad LEFT then DOWN selects RED AUDIENCE.
+FIRST's name for the tags on the side of the field opposite the audience.
+In INIT, D-pad LEFT selects RED. The camera then aims at the red tag group on the robot's side of the hive, and on the
+practice wall that is the only group, RED AUDIENCE.
 
 **Printing:** US Letter, Actual Size / 100%, single-sided. A black square must
 measure 3.25 in. Join the left and right sheets at the printed center marks.
@@ -87,8 +88,8 @@ four hits in five, then type those rows into `ShooterCalibration.java`.
 
 **Auto path.** `AutoFollowRoute` carries out a route: a list of `drive`,
 `turn` and `aimAndShoot` steps in `Routes.java`. Students edit one list
-(`RED_AUDIENCE_A`). Dry run never spins or feeds; it is off by default, so press X
-in INIT to switch it on. `aimAndShoot()` turns to face the tags, shoots, and turns back. It does
+(`RED_A`). Dry run never spins or feeds; it is off by default, so press X
+in INIT to switch it on. `aimAndShoot()` turns to face the higher red tag group, shoots, and turns back. It does
 not correct the robot's distance, so the drive before it has to stop at a range the
 speed table covers. Shooting also needs `FEED_ENABLED = true` in `StarterRobot.java`.
 

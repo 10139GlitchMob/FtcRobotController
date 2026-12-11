@@ -6,15 +6,15 @@ import static org.junit.Assert.*;
 public class RoutesTest {
     @Test
     public void eachSelectionHasItsOwnRoute() {
-        String[] clusters={"RED SCORING","RED AUDIENCE","BLUE SCORING","BLUE AUDIENCE"};
+        String[] alliances={"RED","BLUE"};
         java.util.Set<Routes.Step[]> routes=new java.util.HashSet<>();
-        for(String name:clusters) for(boolean b:new boolean[]{false,true}) {
+        for(String name:alliances) for(boolean b:new boolean[]{false,true}) {
             Routes.Step[] route=Routes.select(name,b); assertNotNull(route); routes.add(route);
             // Students edit the steps, so only check that there is at least one and none is missing.
             assertTrue(route.length>0);
             for(Routes.Step step:route) { assertNotNull(step); assertNotNull(step.toString()); }
         }
-        assertEquals(8,routes.size()); assertNull(Routes.select("UNSET",false));
+        assertEquals(4,routes.size()); assertNull(Routes.select("UNSET",false));
     }
 
     @Test

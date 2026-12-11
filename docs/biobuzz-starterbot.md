@@ -58,6 +58,7 @@ A value used by one class lives in that class. A value several classes need live
 | `TICKS_PER_INCH`, drive and turn gains, `DRIVE_POWER`, `AUTOMATIC_TURN_POWER`, `COMMAND_TIMEOUT_SECONDS` | `Drive` | Meetings 5 and 10. |
 | Aim gain, maximum turn power, tolerance, `OFFSET_DEGREES` | `TagCamera` | Aiming wobbles, is slow, or shots land to one side. |
 | `CAMERA_FACING_DEGREES` | `TagCamera` | The camera is mounted or moved: 0 if it looks out the front (intake end), 180 if out the back. Check: in Tune Shooter with a tag in view, drive forward a little. A shorter range means 0, a longer one 180. A wrong value makes the TeleOp range estimate run the wrong way. |
+| `OUR_SIDE_LOOKS_UPRIGHT` | `TagCamera` | Check once on a real hive. In Tune Shooter, stand on one side of the hive with both of your alliance's tag groups in view. `Group seen` should name the cell on your side. If it names the far one, set this to `false`. |
 | `RANGE_INCHES`, `SPEED_TICKS_PER_SECOND`, tuner step, cap, tap length, `USE_CAMERA` | `ShooterCalibration` | Meeting 5, and again for each new robot or target. |
 | `TELEOP_SETTLE_SECONDS`, `RANGE_ESTIMATE_LIMIT_INCHES` | `ShooterCalibration` | First TeleOp shots fall short (raise the settle time), or shots after driving without the tag miss (change the limit). |
 | `FEED_SECONDS` | `ShotTimer` | Meeting 12. |
@@ -87,7 +88,7 @@ is mounted.
 A route is one list of steps in `Routes.java`, read from top to bottom:
 
 ```java
-public static final Step[] RED_AUDIENCE_A = {
+public static final Step[] RED_A = {
         drive(24),
         aimAndShoot(),
         turn(-90),
@@ -99,12 +100,11 @@ public static final Step[] RED_AUDIENCE_A = {
 |---|---|
 | `drive(inches)` | Drives that far. Negative is backward. |
 | `turn(degrees)` | Turns that much. Positive is right (clockwise). |
-| `aimAndShoot()` | Turns to face the chosen tags, looks up the launcher speed for the range the camera reads, shoots for `FEED_SECONDS`, then turns back to the way it was facing. |
+| `aimAndShoot()` | Turns to face the alliance's higher tag group, looks up the launcher speed for the range the camera reads, shoots for `FEED_SECONDS`, then turns back to the way it was facing. |
 
-There are eight editable routes in `settings/Routes.java`, one for each combination of
-alliance, cell, and A/B route choice. In INIT the D-pad chooses alliance and cell, and
-the Driver Station shows the selected steps. Either cell works for the drive-only defaults.
-Route A is the default. With no alliance and cell chosen, the robot drives `LEAVE_ONLY`.
+There are four editable routes in `settings/Routes.java`, one for each alliance and A/B
+route choice. In INIT the D-pad chooses the alliance, and the Driver Station shows the
+selected steps. Route A is the default. With no alliance chosen, the robot drives `LEAVE_ONLY`.
 
 ### Default autonomous routes
 

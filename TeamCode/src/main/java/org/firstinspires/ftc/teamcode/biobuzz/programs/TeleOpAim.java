@@ -48,12 +48,14 @@ public class TeleOpAim extends OpMode {
     @Override
     public void init_loop() {
         telemetry.addData("Battery", robot.batteryStatus());
-        selection.update(gamepad1, true);
+        selection.update(gamepad1);
         aim.update(selection, false);
         showAllianceOnGamepad();
         showTarget();
         showCamera();
-        telemetry.addLine(selection.ready() ? "Ready. Check the cell faces up." : TargetSelection.DPAD_HELP);
+        if (!selection.ready()) {
+            telemetry.addLine(TargetSelection.DPAD_HELP);
+        }
     }
 
     @Override
@@ -65,9 +67,9 @@ public class TeleOpAim extends OpMode {
         aim.setTarget(selection.targetName());
     }
 
-    /** One line: the alliance and cell the robot aims at, or how to pick them. */
+    /** One line: the alliance the robot aims for. The camera picks that alliance's upper tag group. */
     private void showTarget() {
-        telemetry.addData("Target", "%s / %s", selection.allianceLabel(), selection.cellLabel());
+        telemetry.addData("Target", selection.allianceLabel());
     }
 
     /** One line about the camera, shown in INIT, and in a match only when something is wrong. */
@@ -82,8 +84,9 @@ public class TeleOpAim extends OpMode {
         boolean spinHeld = gamepad1.right_bumper;
         boolean reverseWindmill = gamepad1.b;
         boolean spinRequested = spinHeld && !reverseWindmill;
-        // Change cells only with aim and launch released. A blocked press must be released/repressed.
-        selection.update(gamepad1, !aimHeld && !spinHeld);
+        // Only matters when no alliance was picked before Start; after that the alliance is locked.
+        selection.update(gamepad1);
+        // Holding A locks the tag group the camera picked until A is let go.
         aim.update(selection, aimHeld);
         // The camera's range, or after the tag drops out, an estimate from how far the robot drove.
         if (!selection.targetName().equals(estimateTarget)) {
@@ -160,7 +163,7 @@ public class TeleOpAim extends OpMode {
             return "off";
         }
         if (aimHeld && !selection.ready()) {
-            return "no target picked: no auto shots";
+            return "no alliance picked: no auto shots";
         }
         if (!speedReady) {
             return "spinning up";

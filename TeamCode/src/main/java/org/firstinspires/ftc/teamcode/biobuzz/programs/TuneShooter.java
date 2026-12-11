@@ -37,11 +37,12 @@ public class TuneShooter extends OpMode {
     public void init_loop() {
         telemetry.addData("Battery", robot.batteryStatus());
         telemetry.addLine("INIT: " + TargetSelection.DPAD_HELP);
-        telemetry.addLine("Pick the tags that are printed on your target.");
+        telemetry.addLine("Pick the alliance of the tags printed on your target.");
         if (aim != null) {
-            selection.update(gamepad1, true);
+            selection.update(gamepad1);
             aim.update(selection, false);
-            telemetry.addData("Target", selection.targetName());
+            telemetry.addData("Target / group seen", "%s / %s", selection.targetName(), aim.groupName());
+            telemetry.addData("Group looks", aim.groupLooks());
             telemetry.addData("Tag seen", aim.fresh);
             telemetry.addData("Camera range inches / bearing degrees", "%.1f / %.1f", aim.range, aim.bearing);
         } else {
