@@ -157,8 +157,11 @@ public class TeleOpAim extends OpMode {
     }
 
     private void updateDriving(boolean aimHeld, boolean aimTimedOut) {
-        if (aimHeld) {
-            robot.arcadeDrive(0, aimTimedOut ? 0 : aim.turn());
+        if (aimHeld && aim.fresh && !aimTimedOut) {
+            robot.arcadeDrive(0, aim.turn());
+        } else if (aimHeld) {
+            // No tag in view, or the aim time is up: the driver turns by hand while A stays held.
+            robot.arcadeDrive(0, gamepad1.right_stick_x);
         } else {
             robot.arcadeDrive(-gamepad1.left_stick_y, gamepad1.right_stick_x);
         }
