@@ -87,8 +87,8 @@ four hits in five, then type those rows into `ShooterCalibration.java`.
 
 **Auto path.** `AutoFollowRoute` carries out a route: a list of `drive`,
 `turn` and `aimAndShoot` steps in `Routes.java`. Students edit one list
-(`RED_AUDIENCE_A`). Dry run is on by default and never spins or feeds; X in INIT
-switches it. `aimAndShoot()` turns to face the tags, shoots, and turns back. It does
+(`RED_AUDIENCE_A`). Dry run never spins or feeds; it is off by default, so press X
+in INIT to switch it on. `aimAndShoot()` turns to face the tags, shoots, and turns back. It does
 not correct the robot's distance, so the drive before it has to stop at a range the
 speed table covers. Shooting also needs `FEED_ENABLED = true` in `StarterRobot.java`.
 

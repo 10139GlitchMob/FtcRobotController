@@ -57,7 +57,9 @@ A value used by one class lives in that class. A value several classes need live
 | `LOGO`, `USB`, `MOUNTING_CONFIRMED` | `Heading` | The Hub's real mounting has been checked (below). Re-check after moving the Hub. |
 | `TICKS_PER_INCH`, drive and turn gains, `DRIVE_POWER`, `AUTOMATIC_TURN_POWER`, `COMMAND_TIMEOUT_SECONDS` | `Drive` | Meetings 5 and 10. |
 | Aim gain, maximum turn power, tolerance, `OFFSET_DEGREES` | `TagCamera` | Aiming wobbles, is slow, or shots land to one side. |
-| `RANGE_INCHES`, `SPEED_TICKS_PER_SECOND`, tuner step, cap, tap length, `TELEOP_FEED_DELAY_SECONDS`, `USE_CAMERA` | `ShooterCalibration` | Meeting 5, and again for each new robot or target. |
+| `CAMERA_FACING_DEGREES` | `TagCamera` | The camera is mounted or moved: 0 if it looks out the front (intake end), 180 if out the back. Check: in Tune Shooter with a tag in view, drive forward a little. A shorter range means 0, a longer one 180. A wrong value makes the TeleOp range estimate run the wrong way. |
+| `RANGE_INCHES`, `SPEED_TICKS_PER_SECOND`, tuner step, cap, tap length, `USE_CAMERA` | `ShooterCalibration` | Meeting 5, and again for each new robot or target. |
+| `TELEOP_SETTLE_SECONDS`, `RANGE_ESTIMATE_LIMIT_INCHES` | `ShooterCalibration` | First TeleOp shots fall short (raise the settle time), or shots after driving without the tag miss (change the limit). |
 | `FEED_SECONDS` | `ShotTimer` | Meeting 12. |
 | The routes | `Routes` | Meetings 5 and 11. |
 | `AIM_SECONDS`, `TOTAL_TIMEOUT_SECONDS` | `AutoFollowRoute` | Aiming gives up too soon, or the route needs a different cut-off. |
@@ -102,6 +104,7 @@ public static final Step[] RED_AUDIENCE_A = {
 There are eight editable routes in `settings/Routes.java`, one for each combination of
 alliance, cell, and A/B route choice. In INIT the D-pad chooses alliance and cell, and
 the Driver Station shows the selected steps. Either cell works for the drive-only defaults.
+Route A is the default. With no alliance and cell chosen, the robot drives `LEAVE_ONLY`.
 
 ### Default autonomous routes
 
@@ -132,7 +135,8 @@ begins a step once, checks on it every loop, and begins the next when it is DONE
 
 Rules worth knowing:
 
-- **Dry run is on by default.** The robot aims but does not spin or feed.
+- **Dry run is off by default,** so a match route shoots. Press X in INIT for dry run:
+  the robot aims but does not spin or feed.
 - **Shooting needs three things:** dry run off, `FEED_ENABLED = true`, and a speed table
   with rows on both sides of the camera range. If one is missing, the screen says which,
   the shot is skipped, and the route carries on.
@@ -164,7 +168,7 @@ Rules worth knowing:
 | Launcher speed for each range | Tune Shooter | Meetings 5 and 12 |
 | Ticks per inch and turns | Tune Drive | Meetings 5 and 10 |
 | One-action autonomous | Autonomous One Action | Meeting 9 |
-| A route | Autonomous Route, dry run on | Meetings 5 and 11 |
+| A route | Autonomous Route, dry run on (X) | Meetings 5 and 11 |
 | Shooting in autonomous, feed time | Autonomous Route, dry run off | Meeting 12 |
 | Launcher P and F | Tune Launcher PIDF | Meeting 13 |
 

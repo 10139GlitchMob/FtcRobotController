@@ -56,27 +56,37 @@ switches: `MOUNTING_CONFIRMED` in `robot/Heading.java` and `MOTION_ENABLED` in
 
 **Choosing a target (camera programs, during INIT):** D-pad left = RED, right = BLUE,
 up = the SCORING cell (the far side: the side of the field opposite the audience), down = the AUDIENCE cell.
-These are FIRST's names for the two groups of tags.
+These are FIRST's names for the two groups of tags. Autonomous Route saves the choice at
+START and TeleOp with Aiming starts from it. If TeleOp starts with none, the D-pad still
+chooses during the match; the first alliance chosen then stays.
 
 **TeleOp with Aiming:** hold **A** to turn toward the tags for up to three seconds.
-Hold **A + right bumper** for at least one second to request a shot. With a fresh tag,
-the robot feeds once it is aligned and the launcher is at speed. If aiming reaches
-three seconds, the robot stops turning and feeds when the launcher is at speed as
-long as both buttons are still held. Release **A** to start a new aim attempt.
+With no tag in view, or after three seconds, the right stick turns the robot while A is held.
+Hold **A + right bumper** to shoot. The robot feeds once the wheel has stayed at speed
+for `TELEOP_SETTLE_SECONDS` (0.2 s) and, with a fresh tag, once it is aligned. The
+gamepad buzzes once when the shot is ready, and a PS4 or PS5 gamepad lights up in the
+alliance colour. Release **A** to start a new aim attempt. The sticks are gentle near
+the middle for fine lining up; a full push is still full power.
 
 The launcher uses the calibrated speed when the camera range is covered by the
-table and the normal launcher speed otherwise. If the tag is missing, line up by
-hand before holding both buttons. Release either button to stop feeding. Switching
-between camera speed and the preset restarts the one-second shot hold.
+table and the normal launcher speed otherwise. After the tag drops out, the robot
+estimates the range from how far and which way it has driven, for up to
+`RANGE_ESTIMATE_LIMIT_INCHES` (12 in) of driving. Release either button to stop
+feeding. Switching between the calibrated and the normal speed starts the settle wait again.
+
+The screen shows the `Target` and a `Shot` line that says what the shooter is doing
+or waiting for. The camera and speed table show up only when something is wrong.
 
 Hold **B** to reverse the windmill and clear a jam. Hold the **left trigger** as well
 if you also want to reverse the intake. While B is held, the launcher stops and
 the shot hold resets.
 
-**Autonomous Route (INIT)** — Choose your alliance and either cell, then press **A** for
-Leave or **B** for Leave + Park. Both defaults use the same [starting pose for your
-alliance](biobuzz-starterbot.md#default-autonomous-routes). For a route with an
-`aimAndShoot()` step, **X** switches dry run on or off. Dry run starts on and allows aiming.
+**Autonomous Route (INIT)** — The top line says `READY: YES` or why not. Choose your
+alliance and either cell; **A** (the default) is Leave and **B** is Leave + Park. Both
+defaults use the same [starting pose for your alliance](biobuzz-starterbot.md#default-autonomous-routes).
+With no alliance and cell chosen, the robot still drives Leave. For a route with an
+`aimAndShoot()` step, **X** switches dry run on or off. Dry run starts off. When
+Autonomous ends, the Driver Station loads TeleOp with Aiming.
 
 **Tune Drive (INIT):** D-pad up/down = 24 inches forward/back, left/right = 90-degree turn.
 
@@ -90,7 +100,7 @@ Change one number at a time, build, and repeat the same test.
 | 2. Hub direction | The [Hub check](biobuzz-starterbot.md#check-the-hub-direction-before-any-automatic-driving). | `LOGO`, `USB`, `MOUNTING_CONFIRMED` in `robot/Heading.java` |
 | 3. Distance and turns | Tune Drive: ask for 24 inches and 90 degrees, measure with a tape. | `TICKS_PER_INCH` in `robot/Drive.java` |
 | 4. Shooting | Tune Shooter: find the speed that hits from each range. | The table in `settings/ShooterCalibration.java` |
-| 5. Route | Autonomous Route with dry run on, until it ends in the right place. | Your list in `settings/Routes.java` |
+| 5. Route | Autonomous Route with dry run on (X), until it ends in the right place. | Your list in `settings/Routes.java` |
 | 7. Shooting in autonomous | Dry run off, after `FEED_ENABLED` is set. | `FEED_SECONDS` in `robot/ShotTimer.java` |
 
 Start each measuring session on a battery that says GOOD. If it says SWAP, change it and
@@ -153,6 +163,7 @@ flowchart LR
 
 **5. `TeleOpAim`: the camera.** `TagCamera.update()` reads the tags and `turn()` suggests
 turn power. `TeleOpAim` times the driver's feed request and checks the range and launcher speed.
+`RangeEstimate` keeps a range for a short drive after the tag drops out.
 
 ## What each file in `robot` is for
 
@@ -164,7 +175,8 @@ turn power. `TeleOpAim` times the driver's feed request and checks the range and
 | `Launcher` | Runs one shot: spin up, wait for speed, feed, stop feeding. `startShot` is the only way to start one. |
 | `ShotTimer` | Decides which phase of a shot we are in. No hardware. |
 | `TagCamera` | The camera: finds the chosen tags, reports range and bearing, decides "aimed". |
-| `TargetSelection` | Remembers the alliance and cell chosen on the D-pad. |
+| `TargetSelection` | Remembers the alliance and cell chosen on the D-pad, and carries them from Autonomous to TeleOp. |
+| `RangeEstimate` | Estimates the range to the tags from the robot's driving after the camera loses them. No hardware. |
 | `HeldFor` | Answers "has this been true for long enough?" (arrived, aimed, at speed). |
 
 ## If something does not work
@@ -173,11 +185,12 @@ turn power. `TeleOpAim` times the driver's feed request and checks the range and
 |---|---|
 | Program missing from the list | The build installed, and you are looking at the right list (TeleOp or Autonomous). |
 | Hardware name error at INIT | The Driver Station configuration matches the names for this robot in `StarterRobot`. |
-| "Not moving: …" | A mentor's setup switch is still off. The message names it. |
+| "Not moving: …" or `READY: NO` | A mentor's setup switch is still off, or the Hub gives no heading. The message names it. |
+| Camera `MISSING` | No `Webcam 1` in the Driver Station configuration. The robot drives, but aims and shoots only by hand. |
 | Tags not seen | Alliance and cell chosen, the right sheets on the wall, camera tilted up, good light. |
 | Drive or turn fault | Autonomous Route tries the next step. Read `Latest step issue` during the run. At the end, `Route issues` lists all recorded issues with their step numbers and reasons. Turns and short drives have four seconds. A 96-inch drive has ten seconds. |
 | "Shot skipped: …" | The message says why: dry run, `FEED_ENABLED`, or no speed-table rows around that range. |
-| Launcher spins but will not feed in TeleOp with Aiming | Select the alliance and cell in INIT. Hold A and right bumper together and check `Feed delay elapsed`, `Launcher at speed`, and `Motion / feed enabled`. `Launcher speed source` shows whether the camera range or default preset is in use. |
+| Launcher spins but will not feed in TeleOp with Aiming | Hold A and right bumper together and read the `Shot` line: it says what the shooter is waiting for. With no target picked, choose one on the D-pad. Feeding also needs `MOTION_ENABLED` and `FEED_ENABLED`. |
 
 ## Words
 
