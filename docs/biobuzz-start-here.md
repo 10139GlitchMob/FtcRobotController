@@ -54,10 +54,12 @@ switches: `MOUNTING_CONFIRMED` in `robot/Heading.java` and `MOTION_ENABLED` in
 | Right trigger / left trigger | Intake in / out. |
 | Hold right bumper | Spin the launcher; it feeds once the wheel is fast enough. |
 
-**Choosing a target (camera programs, during INIT):** D-pad left = RED, right = BLUE,
-up = the SCORING cell (the far side: the side of the field opposite the audience), down = the AUDIENCE cell.
-These are FIRST's names for the two groups of tags. Autonomous Route saves the choice at
-START and TeleOp with Aiming starts from it. If TeleOp starts with none, the D-pad still
+**Choosing a target (camera programs, during INIT):** D-pad left = RED, right = BLUE.
+That is the only choice. Each alliance has two groups of tags on the hive, one on each side; when it
+sees both, the camera aims at the group on the robot's side of the hive. Drive to the side
+where your alliance's cell is tilted up before you shoot. With only one group in view it aims
+at that one, and while A is held it stays on the group it picked. Autonomous Route saves the
+choice at START and TeleOp with Aiming starts from it. If TeleOp starts with none, the D-pad still
 chooses during the match; the first alliance chosen then stays.
 
 **TeleOp with Aiming:** hold **A** to turn toward the tags for up to three seconds.
@@ -82,9 +84,9 @@ if you also want to reverse the intake. While B is held, the launcher stops and
 the shot hold resets.
 
 **Autonomous Route (INIT)** — The top line says `READY: YES` or why not. Choose your
-alliance and either cell; **A** (the default) is Leave and **B** is Leave + Park. Both
+alliance; **A** (the default) is Leave and **B** is Leave + Park. Both
 defaults use the same [starting pose for your alliance](biobuzz-starterbot.md#default-autonomous-routes).
-With no alliance and cell chosen, the robot still drives Leave. For a route with an
+With no alliance chosen, the robot still drives Leave. For a route with an
 `aimAndShoot()` step, **X** switches dry run on or off. Dry run starts off. When
 Autonomous ends, the Driver Station loads TeleOp with Aiming.
 
@@ -175,7 +177,7 @@ turn power. `TeleOpAim` times the driver's feed request and checks the range and
 | `Launcher` | Runs one shot: spin up, wait for speed, feed, stop feeding. `startShot` is the only way to start one. |
 | `ShotTimer` | Decides which phase of a shot we are in. No hardware. |
 | `TagCamera` | The camera: finds the chosen tags, reports range and bearing, decides "aimed". |
-| `TargetSelection` | Remembers the alliance and cell chosen on the D-pad, and carries them from Autonomous to TeleOp. |
+| `TargetSelection` | Remembers the alliance chosen on the D-pad, and carries it from Autonomous to TeleOp. |
 | `RangeEstimate` | Estimates the range to the tags from the robot's driving after the camera loses them. No hardware. |
 | `HeldFor` | Answers "has this been true for long enough?" (arrived, aimed, at speed). |
 
@@ -187,10 +189,10 @@ turn power. `TeleOpAim` times the driver's feed request and checks the range and
 | Hardware name error at INIT | The Driver Station configuration matches the names for this robot in `StarterRobot`. |
 | "Not moving: …" or `READY: NO` | A mentor's setup switch is still off, or the Hub gives no heading. The message names it. |
 | Camera `MISSING` | No `Webcam 1` in the Driver Station configuration. The robot drives, but aims and shoots only by hand. |
-| Tags not seen | Alliance and cell chosen, the right sheets on the wall, camera tilted up, good light. |
+| Tags not seen | Alliance chosen, sheets for that alliance on the wall, camera tilted up, good light. |
 | Drive or turn fault | Autonomous Route tries the next step. Read `Latest step issue` during the run. At the end, `Route issues` lists all recorded issues with their step numbers and reasons. Turns and short drives have four seconds. A 96-inch drive has ten seconds. |
 | "Shot skipped: …" | The message says why: dry run, `FEED_ENABLED`, or no speed-table rows around that range. |
-| Launcher spins but will not feed in TeleOp with Aiming | Hold A and right bumper together and read the `Shot` line: it says what the shooter is waiting for. With no target picked, choose one on the D-pad. Feeding also needs `MOTION_ENABLED` and `FEED_ENABLED`. |
+| Launcher spins but will not feed in TeleOp with Aiming | Hold A and right bumper together and read the `Shot` line: it says what the shooter is waiting for. With no alliance picked, choose one on the D-pad. Feeding also needs `MOTION_ENABLED` and `FEED_ENABLED`. |
 
 ## Words
 

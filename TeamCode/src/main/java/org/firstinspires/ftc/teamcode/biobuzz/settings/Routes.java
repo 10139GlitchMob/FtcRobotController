@@ -7,7 +7,7 @@ package org.firstinspires.ftc.teamcode.biobuzz.settings;
  * The three kinds of step:
  *   drive(inches)   positive drives forward, negative drives backward
  *   turn(degrees)   positive turns right (clockwise), negative turns left
- *   aimAndShoot()   turn to face the chosen tags, shoot, then turn back to where it was facing
+ *   aimAndShoot()   turn to face the alliance's upper tag group, shoot, then turn back to where it was facing
  *
  * A route with no aimAndShoot() line only moves the robot.
  * A drive can travel up to 96 inches. Turns and drives up to 24 inches have four seconds.
@@ -18,51 +18,31 @@ public final class Routes {
     // Start on red A4 or blue F3, centered across the tile, rear touching the alliance wall.
     // Face straight into the field. A leaves the wall; B also parks on red A5 or blue F2.
     // The field is rotated 180 degrees between alliances, so both turn left toward the zone.
-    // Each cell has its own editable route. The drive-only defaults work with either cell selected.
+    // Each alliance has its own editable route.
     private static final double LEAVE_INCHES = 18;
     private static final double TILE_INCHES = 24;
     // After moving 18 in off the wall, back up 12 in to leave a nominal 6 in gap.
     // The Loading Zone extends approximately 11 in from the wall.
     private static final double PARK_REVERSE_INCHES = -12;
 
-    // Used when no alliance or cell was picked in INIT, so the robot still earns Leave.
+    // Used when no alliance was picked in INIT, so the robot still earns Leave.
     public static final Step[] LEAVE_ONLY = {
             drive(LEAVE_INCHES),
     };
-    public static final Step[] RED_AUDIENCE_A = {
+    public static final Step[] RED_A = {
             drive(LEAVE_INCHES),
     };
-    public static final Step[] RED_AUDIENCE_B = {
-            drive(LEAVE_INCHES),
-            turn(-90),
-            drive(TILE_INCHES),
-            turn(90),
-            drive(PARK_REVERSE_INCHES),
-    };
-    public static final Step[] RED_SCORING_A = {
-            drive(LEAVE_INCHES),
-    };
-    public static final Step[] RED_SCORING_B = {
+    public static final Step[] RED_B = {
             drive(LEAVE_INCHES),
             turn(-90),
             drive(TILE_INCHES),
             turn(90),
             drive(PARK_REVERSE_INCHES),
     };
-    public static final Step[] BLUE_AUDIENCE_A = {
+    public static final Step[] BLUE_A = {
             drive(LEAVE_INCHES),
     };
-    public static final Step[] BLUE_AUDIENCE_B = {
-            drive(LEAVE_INCHES),
-            turn(-90),
-            drive(TILE_INCHES),
-            turn(90),
-            drive(PARK_REVERSE_INCHES),
-    };
-    public static final Step[] BLUE_SCORING_A = {
-            drive(LEAVE_INCHES),
-    };
-    public static final Step[] BLUE_SCORING_B = {
+    public static final Step[] BLUE_B = {
             drive(LEAVE_INCHES),
             turn(-90),
             drive(TILE_INCHES),
@@ -70,17 +50,13 @@ public final class Routes {
             drive(PARK_REVERSE_INCHES),
     };
 
-    /** The route for the alliance, cell and A/B choice made in INIT. */
-    public static Step[] select(String target, boolean routeB) {
-        switch (target) {
-            case "RED AUDIENCE":
-                return routeB ? RED_AUDIENCE_B : RED_AUDIENCE_A;
-            case "RED SCORING":
-                return routeB ? RED_SCORING_B : RED_SCORING_A;
-            case "BLUE AUDIENCE":
-                return routeB ? BLUE_AUDIENCE_B : BLUE_AUDIENCE_A;
-            case "BLUE SCORING":
-                return routeB ? BLUE_SCORING_B : BLUE_SCORING_A;
+    /** The route for the alliance and the A/B choice made in INIT. */
+    public static Step[] select(String alliance, boolean routeB) {
+        switch (alliance) {
+            case "RED":
+                return routeB ? RED_B : RED_A;
+            case "BLUE":
+                return routeB ? BLUE_B : BLUE_A;
             default:
                 return null;
         }

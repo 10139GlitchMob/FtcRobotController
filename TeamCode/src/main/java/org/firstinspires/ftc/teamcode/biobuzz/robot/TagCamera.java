@@ -13,13 +13,24 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagGameDatabase;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 
 /**
- * Reads the selected hive cluster and checks freshness, alignment, and the shot range.
+ * Finds the alliance's tag group to aim at and checks freshness, alignment, and the shot range.
+ * Each alliance has two tag groups on the hive (FIRST calls them SCORING and AUDIENCE), one on each
+ * side of it. We aim at the group on our side of the hive; the drivers go to the side that is tilted up.
+ * The tags face down with their bottom edge toward the middle of the field, so our side's tags look
+ * right side up to the camera and the far side's look upside down, whatever the camera's tilt.
+ * When both are in view the camera picks the one that looks right side up; with one in view it picks that one.
+ * While aiming is held the chosen group stays locked, so the robot never swaps groups mid-shot.
  * The OpMode calls update() each loop; turn() suggests power and mayFeed() checks permission.
  * This class owns the camera, but never moves a motor or feeder. Call close() at Stop.
  * Moving hive tags support camera-relative aiming, not fixed field localization.
  */
 public final class TagCamera implements AutoCloseable {
     private String targetName = "UNSET";
+    // The tag group being aimed at, for example "RED AUDIENCE". Kept only while aiming is held.
+    private String lockedGroup;
+    // Our side's tags should look right side up to the camera (see the class comment). Check once on a
+    // real hive: if Tune Shooter's "group seen" names the cell on the far side, set this to false.
+    public static final boolean OUR_SIDE_LOOKS_UPRIGHT = true;
     // Aiming values. These are starting guesses until they have been tried on our robot.
     // TeleOp and autonomous both aim with these, so the robot aims the same way in each.
     // Proportional gain (Kp): power per degree of aiming error.
@@ -91,6 +102,7 @@ public final class TagCamera implements AutoCloseable {
     public void setTarget(String name) {
         if (!targetName.equals(name)) {
             targetName = name;
+            lockedGroup = null;
             target = null;
             fresh = false;
             aligned = false;
@@ -104,24 +116,59 @@ public final class TagCamera implements AutoCloseable {
         return targetName;
     }
 
-    /** Follow the driver's alliance and cell choice, then read the camera. */
+    /** The tag group in view right now, for example "RED AUDIENCE", or "none". */
+    public String groupName() {
+        return target == null ? "none" : target.metadata.name;
+    }
+
+    /** Whether the group in view looks right side up or upside down, for Tune Shooter. */
+    public String groupLooks() {
+        if (target == null || target.rawPose == null) {
+            return "none";
+        }
+        return uprightness(target) > 0 ? "right side up" : "upside down";
+    }
+
+    /** Let the next aim pick our side's group again. Autonomous calls this at each new aim. */
+    public void unlockGroup() {
+        lockedGroup = null;
+    }
+
+    /** Follow the driver's alliance choice, then read the camera. */
     public void update(TargetSelection selection, boolean aimRequested) {
         setTarget(selection.targetName());
         update(aimRequested);
     }
 
-    /** Read the camera now. Alignment dwell runs only while aiming is requested. */
+    /**
+     * Read the camera now. Alignment dwell runs only while aiming is requested.
+     * Letting go of aiming unlocks the group, so the next aim picks again.
+     */
     public void update(boolean aimRequested) {
-        target = null;
+        if (!aimRequested) {
+            lockedGroup = null;
+        }
+        java.util.List<AprilTagClusterDetection> groups = new java.util.ArrayList<>();
         for (AprilTagDetection detection : camera == null ? java.util.Collections.<AprilTagDetection>emptyList()
                 : tags.getDetections()) {
             if (detection instanceof AprilTagClusterDetection) {
                 AprilTagClusterDetection cluster = (AprilTagClusterDetection) detection;
-                if (cluster.metadata != null && targetName.equals(cluster.metadata.name) && cluster.ftcPose != null) {
-                    target = cluster;
-                    break;
+                if (cluster.metadata != null && cluster.metadata.name != null && cluster.ftcPose != null
+                        && cluster.rawPose != null) {
+                    groups.add(cluster);
                 }
             }
+        }
+        String[] names = new String[groups.size()];
+        double[] scores = new double[groups.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = groups.get(i).metadata.name;
+            scores[i] = OUR_SIDE_LOOKS_UPRIGHT ? uprightness(groups.get(i)) : -uprightness(groups.get(i));
+        }
+        int pick = pickGroup(targetName, names, scores, lockedGroup);
+        target = pick < 0 ? null : groups.get(pick);
+        if (aimRequested && target != null) {
+            lockedGroup = target.metadata.name;
         }
         long now = System.nanoTime();
         if (target == null) {
@@ -139,6 +186,55 @@ public final class TagCamera implements AutoCloseable {
                 && usable(bearing, range, ageSeconds);
         boolean within = aimRequested && fresh && Math.abs(bearing - OFFSET_DEGREES) <= TOLERANCE_DEGREES;
         aligned = onTarget.longEnough(now / 1e9, within, ALIGNED_SECONDS);
+    }
+
+    /**
+     * Which tag group to aim at: the index into names, or -1 for none.
+     * Only the alliance's own groups count. With a group locked, only that group counts, even when
+     * the other one is in view, so the robot does not jump to it; -1 then lets the range estimate
+     * carry on. With nothing locked, the highest score wins: the group that looks most like our side's.
+     */
+    static int pickGroup(String alliance, String[] names, double[] scores, String lockedGroup) {
+        int best = -1;
+        for (int i = 0; i < names.length; i++) {
+            if (!names[i].startsWith(alliance + " ")) {
+                continue;
+            }
+            if (lockedGroup != null) {
+                if (names[i].equals(lockedGroup)) {
+                    return i;
+                }
+                continue;
+            }
+            if (best < 0 || scores[i] > scores[best]) {
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private static double uprightness(AprilTagClusterDetection group) {
+        // rawPose is in the camera's own axes: x right, y down, z forward. Column 1 of R is the
+        // direction of the tags' bottom edge (the SDK lays out tag corners with y toward the bottom).
+        return uprightness(group.rawPose.x, group.rawPose.y, group.rawPose.z,
+                group.rawPose.R.get(0, 1), group.rawPose.R.get(1, 1), group.rawPose.R.get(2, 1));
+    }
+
+    /**
+     * How right side up a tag looks in the picture: +1 when its bottom edge points straight down the
+     * picture, -1 when it points straight up (upside down), 0 when it points sideways.
+     * (px, py, pz) is where the tag is and (bx, by, bz) the direction of its bottom edge, both in the
+     * camera's axes (x right, y down, z forward). The answer is the same for any camera tilt.
+     */
+    static double uprightness(double px, double py, double pz, double bx, double by, double bz) {
+        if (!(pz > 0)) {
+            return 0;
+        }
+        // Which way the bottom edge runs in the picture: how its two ends project onto the image.
+        double across = bx - px * bz / pz;
+        double down = by - py * bz / pz;
+        double length = Math.hypot(across, down);
+        return length > 0 ? down / length : 0;
     }
 
     /** True when a camera reading is a real, recent measurement (at most a quarter second old). */

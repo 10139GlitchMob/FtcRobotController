@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * The full autonomous. It is AutoOneAction with a LIST of steps instead of one drive.
  * The list is a route in Routes.java. In INIT the drive team chooses which route.
- * With no choice, it runs route A, or LEAVE_ONLY when no alliance and cell were picked.
+ * With no choice, it runs route A, or LEAVE_ONLY when no alliance was picked.
  * start() begins the first step. loop() checks on the current step and, when it is DONE,
  * begins the next one.
  *
@@ -201,6 +201,8 @@ public class AutoFollowRoute extends OpMode {
                 headingBeforeAim = heading.degrees();
                 aimStartedSeconds = now;
                 aim.setTarget(selection.targetName());
+                // Each shot picks the higher tag group afresh; the hive may have tilted since the last one.
+                aim.unlockGroup();
                 state = State.AIM;
                 break;
         }
@@ -260,7 +262,7 @@ public class AutoFollowRoute extends OpMode {
 
     /** Read the gamepad and work out which route the drive team wants. */
     private void chooseRoute() {
-        selection.update(gamepad1, true);
+        selection.update(gamepad1);
         if (gamepad1.a && !gamepad1.b) {
             routeB = false;
         }
@@ -281,13 +283,13 @@ public class AutoFollowRoute extends OpMode {
     private void showChoices() {
         String whyNot = Drive.whyNotReady(heading);
         telemetry.addData("READY", !whyNot.isEmpty() ? "NO. " + whyNot.replace("Not moving: ", "")
-                : selection.ready() ? "YES" : "YES, but Leave only: pick alliance and cell");
+                : selection.ready() ? "YES" : "YES, but Leave only: pick an alliance");
         if (!aim.present()) {
             telemetry.addLine("CAMERA MISSING: the route still drives, but shots are skipped");
         }
         telemetry.addLine(TargetSelection.DPAD_HELP);
         telemetry.addLine("A: Leave (default).  B: Leave + Park.  X: dry run on/off for shots.");
-        telemetry.addData("Alliance / cell", "%s / %s", selection.allianceLabel(), selection.cellLabel());
+        telemetry.addData("Alliance", selection.allianceLabel());
         telemetry.addData("Route " + (routeB ? "B" : "A"), java.util.Arrays.toString(route));
         boolean hasShot = java.util.Arrays.stream(route).anyMatch(step -> step.kind == Routes.Kind.AIM_AND_SHOOT);
         if (hasShot) {
