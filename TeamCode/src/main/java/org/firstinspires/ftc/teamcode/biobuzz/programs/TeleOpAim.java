@@ -4,120 +4,200 @@ import org.firstinspires.ftc.teamcode.biobuzz.settings.*;
 import org.firstinspires.ftc.teamcode.biobuzz.robot.*;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import org.firstinspires.ftc.vision.VisionPortal;
 
 /**
  * Adds held camera aiming to manual driving. Read the baseline TeleOp first.
  * Each loop reads the selected target, chooses drive outputs, then chooses feed outputs.
  * TagCamera supplies measurements; this OpMode times feeding and commands StarterRobot.
+ * The screen stays short for the drivers. TuneShooter and TuneDrive show the detailed numbers.
  */
 @TeleOp(name = "TeleOp with Aiming", group = "BIOBUZZ")
 public class TeleOpAim extends OpMode {
+    private static final double AIM_TIMEOUT_SECONDS = 3.0;
+
     private final StarterRobot robot = new StarterRobot();
     private TagCamera aim;
     private final TargetSelection selection = new TargetSelection();
     private final ElapsedTime clock = new ElapsedTime();
-    private final HeldFor feedHold = new HeldFor();
+    private final HeldFor aimHold = new HeldFor();
+    // Feeding waits until the wheel has held its speed for a moment after A + RB are pressed.
+    private final HeldFor settleHold = new HeldFor();
+    private boolean wheelSettled;
+    private boolean settledOnCameraSpeed;
+    // Heading is used only to estimate the range after the camera loses the tag.
+    private Heading.Hub heading;
+    private final RangeEstimate rangeEstimate = new RangeEstimate(TagCamera.CAMERA_FACING_DEGREES,
+            Drive.TICKS_PER_INCH, ShooterCalibration.RANGE_ESTIMATE_LIMIT_INCHES);
+    private String estimateTarget = "";
+    // Gamepad feedback: one short buzz when a held shot is ready to feed, and the light bar in the
+    // alliance colour. It buzzes once per shot, not for every ball.
+    private boolean wasReadyToFeed;
+    private String lightBarAlliance = "";
 
     @Override
     public void init() {
         robot.init(hardwareMap);
         aim = new TagCamera(hardwareMap);
+        heading = new Heading.Hub(hardwareMap);
+        selection.restoreFromAuto();
     }
 
     @Override
     public void init_loop() {
         telemetry.addData("Battery", robot.batteryStatus());
         selection.update(gamepad1, true);
-        aim.setTarget(selection.targetName());
-        aim.update(false);
-        showSelection();
-        telemetry.addLine("D-pad LEFT: red | RIGHT: blue | UP: SCORING (far side) | DOWN: AUDIENCE");
-        telemetry.addLine(selection.ready() ? "Selection ready. Confirm the cell is upward-facing."
-                : "Select BOTH alliance and cell before Start. No assisted motion without selection.");
+        aim.update(selection, false);
+        showAllianceOnGamepad();
+        showTarget();
+        showCamera();
+        telemetry.addLine(selection.ready() ? "Ready. Check the cell faces up." : TargetSelection.DPAD_HELP);
     }
 
     @Override
     public void start() {
-        feedHold.reset();
+        aimHold.reset();
+        settleHold.reset();
+        wheelSettled = false;
         selection.lockAlliance();
         aim.setTarget(selection.targetName());
     }
 
-    private void showSelection() {
-        telemetry.addData("Alliance", selection.allianceLabel());
-        telemetry.addData("Cell", selection.cellLabel());
-        telemetry.addData("Target", selection.targetName());
-        telemetry.addData("Camera / FPS", "%s / %.1f", aim.cameraState(), aim.framesPerSecond());
-        telemetry.addData("Selected tag visible / fresh", "%s / %s", aim.target != null, aim.fresh);
+    /** One line: the alliance and cell the robot aims at, or how to pick them. */
+    private void showTarget() {
+        telemetry.addData("Target", "%s / %s", selection.allianceLabel(), selection.cellLabel());
+    }
+
+    /** One line about the camera, shown in INIT, and in a match only when something is wrong. */
+    private void showCamera() {
+        telemetry.addData("Camera", "%s, %s", aim.cameraStatus(),
+                aim.fresh ? "tag in view" : "no tag in view");
     }
 
     @Override
     public void loop() {
         boolean aimHeld = gamepad1.a;
-        boolean spinRequested = gamepad1.right_bumper;
+        boolean spinHeld = gamepad1.right_bumper;
+        boolean reverseWindmill = gamepad1.b;
+        boolean spinRequested = spinHeld && !reverseWindmill;
         // Change cells only with aim and launch released. A blocked press must be released/repressed.
-        selection.update(gamepad1, !aimHeld && !spinRequested);
-        aim.setTarget(selection.targetName());
-        aim.update(aimHeld);
-        double tableSpeed = ShooterCalibration.speedFor(aim.range);
-        boolean rangeCovered = Double.isFinite(tableSpeed);
-        boolean feedRequested = aimHeld && spinRequested && aim.fresh && rangeCovered
-                && StarterRobot.MOTION_ENABLED && StarterRobot.FEED_ENABLED;
-        boolean feedDelayDone = feedHold.longEnough(clock.seconds(), feedRequested,
-                ShooterCalibration.TELEOP_FEED_DELAY_SECONDS);
-        updateDriving(aimHeld, feedDelayDone);
-        updateLauncherAndIntake(aimHeld, spinRequested, tableSpeed, feedDelayDone);
-        showSelection();
-        telemetry.addLine("Alliance locked. Release A/right bumper, then D-pad UP/DOWN to choose next cell.");
-        if (!selection.ready()) {
-            telemetry.addLine("No target selected: Stop and INIT to select alliance/cell.");
+        selection.update(gamepad1, !aimHeld && !spinHeld);
+        aim.update(selection, aimHeld);
+        // The camera's range, or after the tag drops out, an estimate from how far the robot drove.
+        if (!selection.targetName().equals(estimateTarget)) {
+            estimateTarget = selection.targetName();
+            rangeEstimate.forget();
         }
-        telemetry.addData("Aligned / range covered by speed table", "%s / %s", aim.aligned, rangeCovered);
-        telemetry.addData("Aim held / bearing error degrees", "%s / %.2f",
-                aimHeld, aim.bearing - TagCamera.OFFSET_DEGREES);
-        telemetry.addData("Feed delay elapsed", feedDelayDone);
+        double forwardTicks = (robot.leftDrive.getCurrentPosition() + robot.rightDrive.getCurrentPosition()) / 2.0;
+        double range = rangeEstimate.update(aim.fresh ? aim.range : Double.NaN,
+                aim.fresh ? aim.bearing : Double.NaN, heading.degrees(), forwardTicks);
+        double tableSpeed = ShooterCalibration.speedFor(range);
+        boolean useCameraSpeed = aimHeld && Double.isFinite(tableSpeed);
+        double wantedSpeed = useCameraSpeed ? tableSpeed : StarterRobot.LAUNCHER_SPEED;
+        boolean feedRequested = aimHeld && spinRequested && selection.ready()
+                && StarterRobot.MOTION_ENABLED && StarterRobot.FEED_ENABLED;
+        double now = clock.seconds();
+        boolean aimTimedOut = aimHold.longEnough(now, aimHeld, AIM_TIMEOUT_SECONDS);
+        boolean speedReady = robot.launcherAtSpeed(wantedSpeed);
+        // A new press, or a change in speed source (camera or estimate starts or runs out), settles again.
+        if (!feedRequested || useCameraSpeed != settledOnCameraSpeed) {
+            wheelSettled = false;
+            settleHold.reset();
+        }
+        settledOnCameraSpeed = useCameraSpeed;
+        if (settleHold.longEnough(now, feedRequested && speedReady, ShooterCalibration.TELEOP_SETTLE_SECONDS)) {
+            wheelSettled = true;
+        }
+        // With a usable tag, wait for alignment or let the driver's held shot proceed at the limit.
+        boolean readyToFeed = wheelSettled && (!aim.fresh || aim.aligned || aimTimedOut);
+        boolean feed = readyToFeed && speedReady;
+        updateDriving(aimHeld, aimTimedOut);
+        updateLauncherAndIntake(aimHeld, spinRequested, wantedSpeed, feed, reverseWindmill);
+        if (readyToFeed && !wasReadyToFeed) {
+            gamepad1.rumble(200);
+        }
+        wasReadyToFeed = readyToFeed;
+        showAllianceOnGamepad();
+
+        // The driver's screen: what we aim at, what the shooter is doing, and only real problems.
+        showTarget();
+        if (!selection.ready()) {
+            telemetry.addLine(TargetSelection.DPAD_HELP);
+        }
+        telemetry.addData("Shot", shotStatus(aimHeld, spinRequested, speedReady, feed, useCameraSpeed, aimTimedOut));
+        if (aim.cameraState() != VisionPortal.CameraState.STREAMING) {
+            showCamera();
+        }
         String tableProblem = ShooterCalibration.tableProblem();
         if (!tableProblem.isEmpty()) {
             telemetry.addData("Speed table problem", tableProblem);
         }
-        telemetry.addData("Bearing degrees / camera XY range inches", "%.1f / %.1f", aim.bearing, aim.range);
-        telemetry.addData("Frame age seconds", aim.ageSeconds);
-        telemetry.addData("Motion / feed enabled", "%s / %s", StarterRobot.MOTION_ENABLED, StarterRobot.FEED_ENABLED);
-        telemetry.addData("Controls", "A aims, RB spins, hold A + RB for %.1f s to feed",
-                ShooterCalibration.TELEOP_FEED_DELAY_SECONDS);
     }
 
-    private void updateDriving(boolean aimHeld, boolean feedDelayDone) {
-        // Stop turning when the aim-and-spin delay ends so the robot can feed while stationary.
-        if (aimHeld) {
-            robot.arcadeDrive(0, feedDelayDone ? 0 : aim.turn());
+    /** Light the gamepad in the alliance colour. Only gamepads with a light bar (PS4, PS5) show it. */
+    private void showAllianceOnGamepad() {
+        String alliance = selection.allianceLabel();
+        if (alliance.equals(lightBarAlliance)) {
+            return;
+        }
+        lightBarAlliance = alliance;
+        if (alliance.equals("RED")) {
+            gamepad1.setLedColor(1, 0, 0, Gamepad.LED_DURATION_CONTINUOUS);
+        } else if (alliance.equals("BLUE")) {
+            gamepad1.setLedColor(0, 0, 1, Gamepad.LED_DURATION_CONTINUOUS);
+        }
+    }
+
+    /** A few words on what the shooter is doing, for a glance at the Driver Station. */
+    private String shotStatus(boolean aimHeld, boolean spinRequested, boolean speedReady, boolean feed,
+                              boolean useCameraSpeed, boolean aimTimedOut) {
+        if (feed) {
+            return "SHOOTING";
+        }
+        if (!spinRequested) {
+            return "off";
+        }
+        if (aimHeld && !selection.ready()) {
+            return "no target picked: no auto shots";
+        }
+        if (!speedReady) {
+            return "spinning up";
+        }
+        if (!aimHeld) {
+            return "at speed: hold A to shoot";
+        }
+        if (!useCameraSpeed) {
+            return "no tag: shooting at preset speed";
+        }
+        if (!aim.fresh) {
+            return "no tag: speed for estimated range";
+        }
+        return aim.aligned || aimTimedOut ? "about to shoot" : "lining up";
+    }
+
+    private void updateDriving(boolean aimHeld, boolean aimTimedOut) {
+        if (aimHeld && aim.fresh && !aimTimedOut) {
+            robot.arcadeDrive(0, aim.turn());
+        } else if (aimHeld) {
+            // No tag in view, or the aim time is up: the driver turns by hand while A stays held.
+            robot.arcadeDrive(0, gamepad1.right_stick_x);
         } else {
             robot.arcadeDrive(-gamepad1.left_stick_y, gamepad1.right_stick_x);
         }
-        telemetry.addData("Motors", "left (%.2f), right (%.2f)",
-                robot.leftDrive.getPower(), robot.rightDrive.getPower());
     }
 
-    private void updateLauncherAndIntake(boolean aimHeld, boolean spinRequested, double tableSpeed,
-                                         boolean feedDelayDone) {
-        // While aiming, use the speed our Meeting 5 table gives for this camera range.
-        // Without a table row for this range the wheel spins at its normal speed but will not feed.
-        double wantedSpeed = StarterRobot.LAUNCHER_SPEED;
-        if (aimHeld && Double.isFinite(tableSpeed)) {
-            wantedSpeed = tableSpeed;
-        }
+    private void updateLauncherAndIntake(boolean aimHeld, boolean spinRequested, double wantedSpeed,
+                                         boolean feed, boolean reverseWindmill) {
         if (spinRequested) {
             robot.setLauncherSpeed(wantedSpeed);
         } else {
             robot.setLauncherSpeed(0);
         }
-        double speed = robot.launcher.getVelocity();
-        boolean speedReady = robot.launcherAtSpeed(wantedSpeed);
-        boolean feed = feedDelayDone && speedReady;
-        robot.setFeederRunning(feed);
+        robot.setFeederRunning(feed, reverseWindmill);
         double intakePower = gamepad1.right_trigger - gamepad1.left_trigger;
-        if (aimHeld) {
+        if (aimHeld && !reverseWindmill) {
             // During aiming, the intake helps only when feeding is permitted.
             intakePower = 0;
             if (feed) {
@@ -125,9 +205,6 @@ public class TeleOpAim extends OpMode {
             }
         }
         robot.setIntakePower(intakePower);
-        telemetry.addData("Feeding", feed);
-        telemetry.addData("Launcher at speed", speedReady);
-        telemetry.addData("Launcher ticks/second wanted / measured", "%.0f / %.0f", wantedSpeed, speed);
     }
 
     @Override

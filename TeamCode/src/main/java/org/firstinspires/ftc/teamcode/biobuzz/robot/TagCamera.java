@@ -25,13 +25,19 @@ public final class TagCamera implements AutoCloseable {
     // Proportional gain (Kp): power per degree of aiming error.
     // An error of 10 degrees requests 0.15 power before applying the power limits.
     public static final double TURN_PROPORTIONAL_GAIN = 0.015;
-    public static final double MAXIMUM_TURN_POWER = StarterRobot.pick(0.30, 0.18, 0.18);
+    public static final double MAXIMUM_TURN_POWER = 0.30;
     public static final double TOLERANCE_DEGREES = 2.0;
-    // Aiming bearing measured with the BIOBUZZ shooter lined up with the cell.
-    public static final double OFFSET_DEGREES = StarterRobot.pick(-10.0, 0.0, 0.0);
+    // Aiming bearing measured with our shooter lined up with the cell.
+    public static final double OFFSET_DEGREES = -10.0;
+    // Which way the camera points, in degrees clockwise from the robot's front (the intake end):
+    // 0 if it looks out the front, 180 if it looks out the back. Only TeleOp's range estimate uses it.
+    // To check: open TuneShooter with a tag in view and drive forward a little. If the range
+    // gets SHORTER the camera looks out the front (0); if it gets LONGER it looks out the back (180).
+    public static final double CAMERA_FACING_DEGREES = 0;
     // The bearing must stay inside the tolerance this long before the robot counts as aimed.
     public static final double ALIGNED_SECONDS = 0.3;
     private final AprilTagProcessor tags;
+    // Null when "Webcam 1" is missing from the robot configuration, so the robot still drives.
     private final VisionPortal camera;
     public AprilTagClusterDetection target;
     public boolean fresh;
@@ -48,18 +54,38 @@ public final class TagCamera implements AutoCloseable {
         tags = new AprilTagProcessor.Builder()
                 .setTagLibrary(AprilTagGameDatabase.getBioBuzzTagLibrary())
                 .setOutputUnits(DistanceUnit.INCH, AngleUnit.DEGREES).build();
-        camera = new VisionPortal.Builder()
-                .setCamera(map.get(WebcamName.class, "Webcam 1"))
+        camera = openCamera(map, tags);
+    }
+
+    private static VisionPortal openCamera(HardwareMap map, AprilTagProcessor tags) {
+        WebcamName webcam;
+        try {
+            webcam = map.get(WebcamName.class, "Webcam 1");
+        } catch (IllegalArgumentException missing) {
+            // No "Webcam 1" in the configuration. Aiming is off; everything else still works.
+            return null;
+        }
+        return new VisionPortal.Builder().setCamera(webcam)
                 // Use the FTC SDK's built-in calibration for the Logitech C270 at 640x480.
                 .setCameraResolution(new Size(640, 480)).addProcessor(tags).build();
     }
 
+    /** False when "Webcam 1" is missing from the robot configuration. */
+    public boolean present() {
+        return camera != null;
+    }
+
+    /** The camera's state for the Driver Station, or MISSING when there is no camera. */
+    public String cameraStatus() {
+        return camera == null ? "MISSING: check Webcam 1 in the configuration" : camera.getCameraState().toString();
+    }
+
     public VisionPortal.CameraState cameraState() {
-        return camera.getCameraState();
+        return camera == null ? null : camera.getCameraState();
     }
 
     public float framesPerSecond() {
-        return camera.getFps();
+        return camera == null ? 0 : camera.getFps();
     }
 
     public void setTarget(String name) {
@@ -78,10 +104,17 @@ public final class TagCamera implements AutoCloseable {
         return targetName;
     }
 
+    /** Follow the driver's alliance and cell choice, then read the camera. */
+    public void update(TargetSelection selection, boolean aimRequested) {
+        setTarget(selection.targetName());
+        update(aimRequested);
+    }
+
     /** Read the camera now. Alignment dwell runs only while aiming is requested. */
     public void update(boolean aimRequested) {
         target = null;
-        for (AprilTagDetection detection : tags.getDetections()) {
+        for (AprilTagDetection detection : camera == null ? java.util.Collections.<AprilTagDetection>emptyList()
+                : tags.getDetections()) {
             if (detection instanceof AprilTagClusterDetection) {
                 AprilTagClusterDetection cluster = (AprilTagClusterDetection) detection;
                 if (cluster.metadata != null && targetName.equals(cluster.metadata.name) && cluster.ftcPose != null) {
@@ -147,6 +180,8 @@ public final class TagCamera implements AutoCloseable {
 
     @Override
     public void close() {
-        camera.close();
+        if (camera != null) {
+            camera.close();
+        }
     }
 }

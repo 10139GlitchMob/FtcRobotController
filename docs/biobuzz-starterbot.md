@@ -25,27 +25,24 @@ Written for FTC SDK 12.0.0. Nothing here has been tuned on our robots yet.
 | Which range needs which launcher speed | The table in `ShooterCalibration` |
 | Autonomous routes | The step lists in `Routes` |
 
-## Which robot
+## Hardware names
 
-`StarterRobot.ROBOT` chooses the hardware. Names must match the Driver Station
+The code is for the 2026-2027 goBILDA StarterBot. Names must match the Driver Station
 configuration exactly.
 
-| | `BIOBUZZ_GOBILDA` | `PRACTICE_GOBILDA` | `PRACTICE_REV` |
-|---|---|---|---|
-| Robot | 2026-2027 goBILDA StarterBot | 2025-2026 goBILDA StarterBot | 2025-2026 REV Starter Bot |
-| Drive motors | `left_drive` (forward), `right_drive` (reverse) | `left_drive` (reverse), `right_drive` (forward) | `leftDrive` (reverse), `rightDrive` (forward) |
-| Launcher | `launcher` | `launcher` | `flywheel` (reverse) |
-| Feeder | `windmill` servo (reverse) | `left_feeder` (reverse), `right_feeder` servos | `coreHex` motor (reverse) and `servo` agitator |
-| Intake | `intake` motor, `left_intake_servo`, `right_intake_servo` (reverse) | none | none |
-| Launcher speed, ticks/s | 1250 | 1125 | 1300 |
-| "At speed" means within | 50 | 50 | 100 |
-| Launcher P / F | 40 / 12.5 | 300 / 10 | the Hub's built-in values |
-| Ticks per inch to start from | 45.28 | 45.28 | 44.56 |
+| Part | Name in the configuration |
+|---|---|
+| Drive motors | `left_drive` (forward), `right_drive` (reverse) |
+| Launcher | `launcher` |
+| Feeder | `windmill` servo |
+| Intake | `intake` motor, `left_intake_servo`, `right_intake_servo` (reverse) |
+| Heading sensor | `imu` (the Control Hub's) |
+| Camera, for camera programs | `Webcam 1` |
 
-All three also use `imu` (the Control Hub's heading sensor) and, for camera programs,
-`Webcam 1`. The BIOBUZZ drive directions reflect the team's wheel test with the
-intake end as the front. The launcher and ticks-per-inch values are starting points.
-goBILDA's example code is kept unchanged under `vendor/gobilda/`.
+The starting numbers are launcher speed 1250 ticks/s, "at speed" within 50, launcher
+P / F 40 / 12.5, and 45.28 ticks per inch. The drive directions reflect the team's wheel
+test with the intake end as the front. goBILDA's example code is kept unchanged under
+`vendor/gobilda/`.
 
 ## Settings and where they live
 
@@ -54,14 +51,15 @@ A value used by one class lives in that class. A value several classes need live
 
 | Setting | File | Set it when |
 |---|---|---|
-| `ROBOT` | `StarterRobot` | You change robots. |
 | `MOTION_ENABLED` | `StarterRobot` | The drive-direction check passes. Programs that move by themselves stay still until then. |
 | `FEED_ENABLED` | `StarterRobot` | Shooting has been tested by hand. Camera-aimed feeding is off until then. |
 | `LAUNCHER_SPEED`, `LAUNCHER_SPEED_TOLERANCE`, `LAUNCHER_P`, `LAUNCHER_F` | `StarterRobot` | Meeting 13, or if the vendor values are clearly wrong. |
-| `LOGO`, `USB`, `MOUNTING_CONFIRMED` | `Heading` | The Hub's real mounting has been checked (below). Re-check after changing robots. |
-| `TICKS_PER_INCH_BIOBUZZ_GOBILDA`, `_PRACTICE_GOBILDA`, `_PRACTICE_REV` (one per robot), drive and turn gains, `DRIVE_POWER`, `AUTOMATIC_TURN_POWER`, `COMMAND_TIMEOUT_SECONDS` | `Drive` | Meetings 5 and 10. |
+| `LOGO`, `USB`, `MOUNTING_CONFIRMED` | `Heading` | The Hub's real mounting has been checked (below). Re-check after moving the Hub. |
+| `TICKS_PER_INCH`, drive and turn gains, `DRIVE_POWER`, `AUTOMATIC_TURN_POWER`, `COMMAND_TIMEOUT_SECONDS` | `Drive` | Meetings 5 and 10. |
 | Aim gain, maximum turn power, tolerance, `OFFSET_DEGREES` | `TagCamera` | Aiming wobbles, is slow, or shots land to one side. |
-| `RANGE_INCHES`, `SPEED_TICKS_PER_SECOND`, tuner step, cap, tap length, `TELEOP_FEED_DELAY_SECONDS`, `USE_CAMERA` | `ShooterCalibration` | Meeting 5, and again for each new robot or target. |
+| `CAMERA_FACING_DEGREES` | `TagCamera` | The camera is mounted or moved: 0 if it looks out the front (intake end), 180 if out the back. Check: in Tune Shooter with a tag in view, drive forward a little. A shorter range means 0, a longer one 180. A wrong value makes the TeleOp range estimate run the wrong way. |
+| `RANGE_INCHES`, `SPEED_TICKS_PER_SECOND`, tuner step, cap, tap length, `USE_CAMERA` | `ShooterCalibration` | Meeting 5, and again for each new robot or target. |
+| `TELEOP_SETTLE_SECONDS`, `RANGE_ESTIMATE_LIMIT_INCHES` | `ShooterCalibration` | First TeleOp shots fall short (raise the settle time), or shots after driving without the tag miss (change the limit). |
 | `FEED_SECONDS` | `ShotTimer` | Meeting 12. |
 | The routes | `Routes` | Meetings 5 and 11. |
 | `AIM_SECONDS`, `TOTAL_TIMEOUT_SECONDS` | `AutoFollowRoute` | Aiming gives up too soon, or the route needs a different cut-off. |
@@ -103,26 +101,60 @@ public static final Step[] RED_AUDIENCE_A = {
 | `turn(degrees)` | Turns that much. Positive is right (clockwise). |
 | `aimAndShoot()` | Turns to face the chosen tags, looks up the launcher speed for the range the camera reads, shoots for `FEED_SECONDS`, then turns back to the way it was facing. |
 
-There are eight routes: red or blue, audience-side or far-side cell, start A or B. In
-INIT the D-pad chooses alliance and cell, A or B chooses the start, and X switches dry
-run on or off. The screen shows the chosen list.
+There are eight editable routes in `settings/Routes.java`, one for each combination of
+alliance, cell, and A/B route choice. In INIT the D-pad chooses alliance and cell, and
+the Driver Station shows the selected steps. Either cell works for the drive-only defaults.
+Route A is the default. With no alliance and cell chosen, the robot drives `LEAVE_ONLY`.
+
+### Default autonomous routes
+
+For either route, center the robot across tile **A4 for red** or **F3 for blue**.
+Place its rear against the alliance-side perimeter wall and point the front straight
+into the field. Confirm the match setup meets G304, including the four POLLEN preloads.
+
+| Button | Route | Steps |
+| --- | --- | --- |
+| **A** | Leave | Drive forward 18 in and stop. |
+| **B** | Leave + Park | Drive forward 18 in, turn left 90°, drive one tile (24 in), turn right 90°, and back up 12 in into red A5 or blue F2. |
+
+The Park route aims to leave the rear of the robot about 6 in from the wall, inside the
+Loading Zone's approximately 11 in depth. At the end of AUTO, check that the robot is
+clear of the wall for Leave and at least partly inside the Loading Zone for Park.
+Walk the path on your field and coordinate the start and parking space with your alliance
+partner. Run the route on the robot before relying on the nominal distances in a match.
+[FIRST BIOBUZZ Competition Manual, §§9.2–9.4, 10.5.4 and G304](https://ftc-resources.firstinspires.org/ftc/game/cm-html) ·
+[FIRST Event Field Setup Guide, §8.3](https://ftc-resources.firstinspires.org/ftc/archive/2027/field/eventfieldguide#page=14)
+
+### Adding a shot to a route
+
+Add an `aimAndShoot()` step once you've verified a shooting position and confirmed the
+camera range there is covered by your shot table. X switches dry run on or off in INIT.
 
 **Autonomous Route** is the Meeting 9 one-action program with a list. It
 begins a step once, checks on it every loop, and begins the next when it is DONE.
 
 Rules worth knowing:
 
-- **Dry run is on by default.** The robot aims but does not spin or feed.
+- **Dry run is off by default,** so a match route shoots. Press X in INIT for dry run:
+  the robot aims but does not spin or feed.
 - **Shooting needs three things:** dry run off, `FEED_ENABLED = true`, and a speed table
   with rows on both sides of the camera range. If one is missing, the screen says which,
   the shot is skipped, and the route carries on.
 - **The robot does not correct its distance.** If the drive before `aimAndShoot()` ends
   outside the table's ranges, change that drive or measure more table rows.
 - **If the tags are not lined up within 3 seconds,** the shot is skipped and the route carries on.
-- **Each drive or turn must finish within 4 seconds** or the run stops with a FAULT,
-  because the robot no longer knows where it is. Split long drives into two lines.
-- **The program stops itself at 28 seconds.** Budget up to 4 seconds per drive or turn
-  and about 12 for an `aimAndShoot()`.
+- **Turns and drives up to 24 inches have four seconds.** Straight-drive power is
+  capped at 40% up to 24 inches and 80% above 24 inches. Turn power is capped at 60%. Longer drives get one
+  extra second per 12 inches beyond 24. A 96-inch drive has ten seconds. Longer
+  distances need multiple steps.
+- **When a drive or turn fails or times out,** Autonomous Route stops that move,
+  reports why, and tries the next step from where the robot ended up. Each move
+  still needs a usable IMU heading.
+- **A straight drive finishes** once both wheel encoders stay within ½ inch of
+  their targets for ¼ second. Heading correction runs during travel. Turns finish
+  when the heading stays within 2° of its target for ¼ second.
+- **The program stops itself at 28 seconds.** Budget for each step's timeout and
+  about 12 seconds for an `aimAndShoot()`.
 - Hive tags move when the hive tips, so the code uses them only to aim, never to work
   out where the robot is on the field.
 - Camera range is measured in the camera's own frame. It is not the same as a tape
@@ -136,7 +168,7 @@ Rules worth knowing:
 | Launcher speed for each range | Tune Shooter | Meetings 5 and 12 |
 | Ticks per inch and turns | Tune Drive | Meetings 5 and 10 |
 | One-action autonomous | Autonomous One Action | Meeting 9 |
-| A route | Autonomous Route, dry run on | Meetings 5 and 11 |
+| A route | Autonomous Route, dry run on (X) | Meetings 5 and 11 |
 | Shooting in autonomous, feed time | Autonomous Route, dry run off | Meeting 12 |
 | Launcher P and F | Tune Launcher PIDF | Meeting 13 |
 
@@ -145,5 +177,4 @@ Change one number at a time, and measure again after any change to the robot.
 ## Checking the code without a robot
 
 The tests in `TeamCode/src/test/java` use fake motors. Run them with
-`./gradlew :TeamCode:testDebugUnitTest`. They pass whichever robot `ROBOT` names, and
-they do not depend on the numbers students tune.
+`./gradlew :TeamCode:testDebugUnitTest`. They do not depend on the numbers students tune.

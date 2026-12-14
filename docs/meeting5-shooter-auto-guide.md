@@ -6,6 +6,9 @@ Meeting 5 lesson (`lessons/0005-build-and-structure-our-teleop.html` in the ftc-
 BIOBUZZ manual, Team Update 03, and FTC SDK 12.0.0.
 
 **Robot:** one of last season's practice robots, goBILDA or REV, whichever has the webcam. The BIOBUZZ StarterBot kit has not arrived.
+
+> **Note (December 2026):** the code no longer supports last season's practice robots, so the
+> `ROBOT` setting and the practice-robot hardware names below are kept only as a record of this meeting.
 **Field:** none. A tape rectangle on a wall is the hive opening; tape on the floor is the
 start line and the parking zone.
 **Result:** checked ticks per inch and turns, a measured range-to-speed table, and one autonomous path that ends in the box.
@@ -84,8 +87,8 @@ four hits in five, then type those rows into `ShooterCalibration.java`.
 
 **Auto path.** `AutoFollowRoute` carries out a route: a list of `drive`,
 `turn` and `aimAndShoot` steps in `Routes.java`. Students edit one list
-(`RED_AUDIENCE_A`). Dry run is on by default and never spins or feeds; X in INIT
-switches it. `aimAndShoot()` turns to face the tags, shoots, and turns back. It does
+(`RED_AUDIENCE_A`). Dry run never spins or feeds; it is off by default, so press X
+in INIT to switch it on. `aimAndShoot()` turns to face the tags, shoots, and turns back. It does
 not correct the robot's distance, so the drive before it has to stop at a range the
 speed table covers. Shooting also needs `FEED_ENABLED = true` in `StarterRobot.java`.
 

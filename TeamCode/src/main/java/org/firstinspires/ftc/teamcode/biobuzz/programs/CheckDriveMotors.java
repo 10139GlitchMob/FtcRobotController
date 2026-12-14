@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.biobuzz.programs;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -7,6 +8,7 @@ import org.firstinspires.ftc.teamcode.biobuzz.robot.StarterRobot;
 
 /** Identify which physical wheel and encoder respond to each configured drive motor. */
 @TeleOp(name = "Check Drive Motors", group = "BIOBUZZ Tuning")
+@Disabled
 public class CheckDriveMotors extends OpMode {
     private static final double TEST_POWER = 0.20;
     private static final double PULSE_SECONDS = 0.35;
@@ -68,7 +70,6 @@ public class CheckDriveMotors extends OpMode {
     }
 
     private void showInstructions() {
-        telemetry.addData("Robot", StarterRobot.ROBOT);
         telemetry.addData("Configured left motor port", robot.leftDrive.getPortNumber());
         telemetry.addData("Configured right motor port", robot.rightDrive.getPortNumber());
         telemetry.addLine("Lift the drive wheels. After START, hold D-pad LEFT or RIGHT for one pulse.");

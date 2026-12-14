@@ -53,6 +53,26 @@ public final class Launcher {
         return state;
     }
 
+    /**
+     * The tuning programs' controls: hold a button to spin at this speed, and tap another for one
+     * short timed shot. The feeder still waits until the wheel is at speed. Letting go stops everything.
+     */
+    public void holdToSpinTapToShoot(double now, boolean spinHeld, boolean shootTapped,
+                                     double ticksPerSecond, double feedSeconds) {
+        if (!spinHeld) {
+            stop();
+            return;
+        }
+        if (shootTapped) {
+            startShot(now, ticksPerSecond, feedSeconds);
+        }
+        if (shooting()) {
+            updateShot(now, true);
+        } else {
+            robot.setLauncherSpeed(ticksPerSecond);
+        }
+    }
+
     public String reason() {
         return shot == null ? "No shot started" : shot.reason();
     }

@@ -17,7 +17,8 @@ public class DriveTest {
         assertEquals(700 + travelTicks, drive.leftTargetTicks());
         assertEquals(-300 + travelTicks, drive.rightTargetTicks());
         assertEquals(Drive.Result.RUNNING, drive.update(0.1));
-        assertTrue(left.power > 0 && right.power > 0);
+        assertEquals(0.4, left.power, 0);
+        assertEquals(0.4, right.power, 0);
 
         left.position = drive.leftTargetTicks();
         right.position = drive.rightTargetTicks() - 100;
@@ -54,13 +55,52 @@ public class DriveTest {
     }
 
     @Test
+    public void ninetySixInchDriveUsesMorePowerAndHasTenSecondsToSettle() {
+        TestHardware.Motor left = new TestHardware.Motor();
+        TestHardware.Motor right = new TestHardware.Motor();
+        TestHardware.FakeHeading heading = new TestHardware.FakeHeading();
+        Drive drive = new Drive(TestHardware.robot(left, right), heading);
+
+        drive.driveInches(96, 0);
+        int expectedTicks = (int) Math.round(96 * Drive.TICKS_PER_INCH);
+        assertEquals(expectedTicks, drive.leftTargetTicks());
+        assertEquals(expectedTicks, drive.rightTargetTicks());
+        assertEquals(Drive.Result.RUNNING, drive.update(4));
+        assertEquals(0.8, left.power, 0);
+        assertEquals(0.8, right.power, 0);
+
+        left.position = expectedTicks;
+        right.position = expectedTicks;
+        heading.value = 5;
+        assertEquals(Drive.Result.RUNNING, drive.update(9));
+        assertEquals(0, left.power, 0);
+        assertEquals(0, right.power, 0);
+        assertEquals(Drive.Result.DONE, drive.update(9.25));
+
+        drive.driveInches(-96, 10);
+        assertEquals(Drive.Result.RUNNING, drive.update(19.9));
+        assertEquals(-0.8, left.power, 0);
+        assertEquals(Drive.Result.FAULT, drive.update(20));
+        assertTrue(drive.reason().startsWith("Drive timeout"));
+        assertEquals(0, left.power, 0);
+        assertEquals(0, right.power, 0);
+
+        drive.turnDegrees(-90, 21);
+        assertEquals(Drive.Result.RUNNING, drive.update(21.1));
+        double turnPower = Drive.AUTOMATIC_TURN_POWER;
+        assertEquals(-turnPower, left.power, 1e-9);
+        assertEquals(turnPower, right.power, 1e-9);
+        assertEquals(Drive.Result.FAULT, drive.update(25));
+        assertTrue(drive.reason().startsWith("Turn timeout"));
+    }
+
+    @Test
     public void turnCorrectsSmallErrorsAndCutsPowerInsideTolerance() {
         TestHardware.Motor left = new TestHardware.Motor();
         TestHardware.Motor right = new TestHardware.Motor();
         TestHardware.FakeHeading heading = new TestHardware.FakeHeading();
         Drive drive = new Drive(TestHardware.robot(left, right), heading);
-        double expectedPower = StarterRobot.pick(0.18, 3.1 * Drive.TURN_PROPORTIONAL_GAIN,
-                3.1 * Drive.TURN_PROPORTIONAL_GAIN);
+        double expectedPower = Drive.MINIMUM_PIVOT_POWER;
         drive.turnDegrees(90, 0);
 
         heading.value = 86.9;
@@ -92,6 +132,7 @@ public class DriveTest {
         d.stop();h.value=0;d.driveInches(12,2);h.value=5;d.update(2.1);assertTrue(l.power<r.power);
         d.stop();h.value=0;d.driveInches(-12,3);h.value=5;d.update(3.1);assertTrue(l.power<r.power);
         h.value=Double.NaN;assertTrue(d.update(3.2)==Drive.Result.FAULT&&l.power==0&&r.power==0);
+        assertTrue(d.reason().contains("IMU"));
         // turnToHeading goes the short way round to an exact heading.
         h.value=170;d.turnToHeading(-170,5);d.update(5.1);assertTrue("short way is clockwise",l.power>0&&r.power<0);
         h.value=-170;d.update(5.2);assertTrue(d.update(5.5)==Drive.Result.DONE&&l.power==0);

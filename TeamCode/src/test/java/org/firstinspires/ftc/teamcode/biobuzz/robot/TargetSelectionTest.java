@@ -31,6 +31,18 @@ public class TargetSelectionTest {
         s.update(true, true, true, true, true);
         assertTrue("contradictory directions ignored", !s.ready());
         release(s); s.lockAlliance(); s.update(true, false, true, false, true);
-        assertTrue("unselected start requires restart", !s.ready());
+        assertTrue("unselected start can still choose", s.targetName().equals("RED SCORING"));
+        release(s); s.update(false, true, false, false, true);
+        assertTrue("first choice after start locks", s.allianceLabel().equals("RED"));
+    }
+
+    @Test
+    public void teleOpStartsFromAutonomousChoice() {
+        TargetSelection auto = new TargetSelection();
+        auto.update(false, true, false, true, true);
+        auto.saveForTeleOp();
+        TargetSelection teleOp = new TargetSelection();
+        teleOp.restoreFromAuto();
+        assertEquals("BLUE AUDIENCE", teleOp.targetName());
     }
 }

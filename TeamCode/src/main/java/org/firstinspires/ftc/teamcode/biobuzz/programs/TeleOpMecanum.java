@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.biobuzz.programs;
 
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -20,6 +21,7 @@ import org.firstinspires.ftc.teamcode.biobuzz.robot.HeldFor;
  * or standing still. Hold the left bumper for slow mode.
  */
 @TeleOp(name = "TeleOp Mecanum", group = "BIOBUZZ")
+@Disabled
 public class TeleOpMecanum extends OpMode {
     private static final double DRIVE_POWER = 1.0;
     private static final double SLOW_DRIVE_POWER = 0.35;

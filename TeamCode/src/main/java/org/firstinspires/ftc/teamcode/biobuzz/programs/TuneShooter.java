@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.biobuzz.programs;
 
 import org.firstinspires.ftc.teamcode.biobuzz.robot.*;
 import org.firstinspires.ftc.teamcode.biobuzz.settings.*;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -12,6 +13,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * Write the speed, the distance, and what happened on the worksheet. One change at a time.
  */
 @TeleOp(name = "Tune Shooter", group = "BIOBUZZ Tuning")
+@Disabled
 public class TuneShooter extends OpMode {
     private final StarterRobot robot = new StarterRobot();
     private final TargetSelection selection = new TargetSelection();
@@ -34,12 +36,11 @@ public class TuneShooter extends OpMode {
     @Override
     public void init_loop() {
         telemetry.addData("Battery", robot.batteryStatus());
-        telemetry.addLine("INIT: D-pad LEFT/RIGHT = red/blue; UP/DOWN = SCORING (far side) / AUDIENCE cell.");
+        telemetry.addLine("INIT: " + TargetSelection.DPAD_HELP);
         telemetry.addLine("Pick the tags that are printed on your target.");
         if (aim != null) {
             selection.update(gamepad1, true);
-            aim.setTarget(selection.targetName());
-            aim.update(false);
+            aim.update(selection, false);
             telemetry.addData("Target", selection.targetName());
             telemetry.addData("Tag seen", aim.fresh);
             telemetry.addData("Camera range inches / bearing degrees", "%.1f / %.1f", aim.range, aim.bearing);
@@ -88,18 +89,8 @@ public class TuneShooter extends OpMode {
         // 4. Tap Y for one short shot. The feeder waits until the wheel is at speed.
         boolean yPressed = gamepad1.y && !wasY;
         wasY = gamepad1.y;
-        if (!spinning) {
-            launcher.stop();
-        } else {
-            if (yPressed) {
-                launcher.startShot(clock.seconds(), speed, ShooterCalibration.FEED_PULSE_SECONDS);
-            }
-            if (launcher.shooting()) {
-                launcher.updateShot(clock.seconds(), true);
-            } else {
-                robot.setLauncherSpeed(speed);
-            }
-        }
+        launcher.holdToSpinTapToShoot(clock.seconds(), spinning, yPressed, speed,
+                ShooterCalibration.FEED_PULSE_SECONDS);
         double measured = robot.launcher.getVelocity();
 
         // 5. Show the numbers to write on the worksheet.

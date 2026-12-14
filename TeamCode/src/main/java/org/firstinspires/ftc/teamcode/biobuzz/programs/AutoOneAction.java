@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.biobuzz.programs;
 
 import org.firstinspires.ftc.teamcode.biobuzz.robot.*;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -14,6 +15,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * the same fields, the same checks in start(), and the same MOVE / DONE / FAULT states.
  */
 @Autonomous(name = "Autonomous One Action", group = "BIOBUZZ")
+@Disabled
 public class AutoOneAction extends OpMode {
     // The one number to change. Positive drives forward; negative drives backward.
     static final double LEAVE_INCHES = 12;
@@ -39,13 +41,10 @@ public class AutoOneAction extends OpMode {
 
     @Override
     public void start() {
-        // These two checks are the mentor's setup switches. Without them the robot stays still.
-        if (!heading.ready()) {
-            fail("Not moving: Hub direction is not confirmed in Heading.java");
-            return;
-        }
-        if (!StarterRobot.MOTION_ENABLED) {
-            fail("Not moving: MOTION_ENABLED is false in StarterRobot.java");
+        // These checks are the mentor's setup switches. Without them the robot stays still.
+        String whyNot = Drive.whyNotReady(heading);
+        if (!whyNot.isEmpty()) {
+            fail(whyNot);
             return;
         }
         heading.resetAtStart();

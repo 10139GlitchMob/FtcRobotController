@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.biobuzz.programs;
 
 import org.firstinspires.ftc.teamcode.biobuzz.robot.*;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -11,6 +12,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * StarterRobot sets up hardware; Drive controls the movement. No camera is needed.
  */
 @Autonomous(name = "Tune Drive", group = "BIOBUZZ Tuning")
+@Disabled
 public class TuneDrive extends OpMode {
     private final StarterRobot robot = new StarterRobot();
     private Drive drive;
@@ -78,8 +80,9 @@ public class TuneDrive extends OpMode {
 
     @Override
     public void start() {
-        if (!heading.ready()) {
-            result = "Heading sensor (IMU) mounting unconfirmed or heading unavailable";
+        String whyNot = Drive.whyNotReady(heading);
+        if (!whyNot.isEmpty()) {
+            result = whyNot;
             return;
         }
         heading.resetAtStart();
@@ -87,8 +90,8 @@ public class TuneDrive extends OpMode {
         initialLeft = robot.leftDrive.getCurrentPosition();
         initialRight = robot.rightDrive.getCurrentPosition();
         timer.reset();
-        if (!chosen || !StarterRobot.MOTION_ENABLED) {
-            result = "Select a command and enable calibrated motion";
+        if (!chosen) {
+            result = "Not moving: select a command during INIT";
             return;
         }
         if (turn) {
@@ -108,7 +111,7 @@ public class TuneDrive extends OpMode {
             result = state + " " + drive.reason();
             running = state == Drive.Result.RUNNING;
             if (!running) {
-                // Remember how long the move took. Routes need every move to finish within 4 seconds.
+                // Remember how long the move took so students can budget time for the route.
                 finishedSeconds = timer.seconds();
             }
         } else {

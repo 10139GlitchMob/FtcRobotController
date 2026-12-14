@@ -6,9 +6,13 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The full autonomous. It is AutoOneAction with a LIST of steps instead of one drive.
  * The list is a route in Routes.java. In INIT the drive team chooses which route.
+ * With no choice, it runs route A, or LEAVE_ONLY when no alliance and cell were picked.
  * start() begins the first step. loop() checks on the current step and, when it is DONE,
  * begins the next one.
  *
@@ -17,7 +21,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * the robot back to the way it was facing, so the rest of the route still lines up.
  * If the tags cannot be seen, or the shot is not allowed, the robot skips the shot and carries on.
  */
-@Autonomous(name = "Autonomous Route", group = "BIOBUZZ")
+// When Autonomous ends, the Driver Station loads this TeleOp, ready for INIT.
+@Autonomous(name = "Autonomous Route", group = "BIOBUZZ", preselectTeleOp = "TeleOp with Aiming")
 public class AutoFollowRoute extends OpMode {
     // Stop everything at this time, whatever is happening. AUTO lasts 30 seconds.
     static final double TOTAL_TIMEOUT_SECONDS = 28.0;
@@ -35,12 +40,13 @@ public class AutoFollowRoute extends OpMode {
     private TagCamera aim;
     private State state = State.FAULT;
     private String note = "Choose a route in INIT";
+    private final List<String> stepIssues = new ArrayList<>();
 
     // What the drive team chose in INIT.
     private final TargetSelection selection = new TargetSelection();
-    private boolean startB;
-    private boolean startChosen;
-    private boolean dryRun = true;
+    private boolean routeB;
+    // Off by default so a match always shoots. Press X in INIT to practise a route without shooting.
+    private boolean dryRun = false;
     private boolean wasX;
 
     // Where we are in the route.
@@ -67,19 +73,14 @@ public class AutoFollowRoute extends OpMode {
 
     @Override
     public void start() {
+        stepIssues.clear();
         // The same checks as Meeting 9, plus one: a route must have been chosen.
-        if (!heading.ready()) {
-            fail("Not moving: Hub direction is not confirmed in Heading.java");
+        String whyNot = Drive.whyNotReady(heading);
+        if (!whyNot.isEmpty()) {
+            fail(whyNot);
             return;
         }
-        if (!StarterRobot.MOTION_ENABLED) {
-            fail("Not moving: MOTION_ENABLED is false in StarterRobot.java");
-            return;
-        }
-        if (route == null || !startChosen) {
-            fail("Not moving: choose alliance, cell and start A or B in INIT");
-            return;
-        }
+        selection.saveForTeleOp();
         heading.resetAtStart();
         drive.resetPoseAtStart();
         timer.reset();
@@ -97,16 +98,16 @@ public class AutoFollowRoute extends OpMode {
         // Every loop: do the work for the state we are in. Changing state decides the NEXT loop.
         switch (state) {
             case MOVE:
-                // Ask the drive how the command is going, exactly as in Meeting 9.
                 Drive.Result result = drive.update(now);
-                if (result == Drive.Result.DONE) {
-                    stepNumber++;
-                    beginStep();
-                } else if (result == Drive.Result.FAULT) {
-                    fail(drive.reason());
+                if (result != Drive.Result.RUNNING) {
+                    advanceStep(result == Drive.Result.FAULT ? drive.reason() : "");
                 }
                 break;
             case AIM:
+                if (!Double.isFinite(headingBeforeAim)) {
+                    advanceStep("IMU heading unavailable at start of aim");
+                    break;
+                }
                 aim.update(true);
                 robot.arcadeDrive(0, aim.turn());
                 if (aim.aligned) {
@@ -117,10 +118,15 @@ public class AutoFollowRoute extends OpMode {
                         launcher.startShot(now, ShooterCalibration.speedFor(aim.range), ShotTimer.FEED_SECONDS);
                         state = State.SHOOT;
                     } else {
+                        if (!dryRun && StarterRobot.FEED_ENABLED) {
+                            recordStepIssue(whyNot);
+                        }
                         turnBack(whyNot);
                     }
                 } else if (now - aimStartedSeconds >= AIM_SECONDS) {
-                    turnBack("Shot skipped: tags not lined up in time");
+                    String problem = "Shot skipped: tags not lined up in time";
+                    recordStepIssue(problem);
+                    turnBack(problem);
                 }
                 break;
             case SHOOT:
@@ -129,23 +135,48 @@ public class AutoFollowRoute extends OpMode {
                 if (shot == ShotTimer.State.DONE) {
                     turnBack("Shot finished");
                 } else if (shot == ShotTimer.State.FAULT) {
-                    turnBack("Shot stopped: " + launcher.reason());
+                    String problem = "Shot stopped: " + launcher.reason();
+                    recordStepIssue(problem);
+                    turnBack(problem);
                 }
                 break;
             default:
                 // DONE or FAULT: nothing left to do. The robot stays stopped.
                 break;
         }
-        telemetry.addData("State", state);
-        telemetry.addData("Note", note);
+        if (state == State.FAULT) {
+            telemetry.addData("FAULT", note);
+        } else {
+            telemetry.addData("State", state);
+            telemetry.addData("Note", note);
+        }
+        if (state == State.DONE || state == State.FAULT) {
+            telemetry.addData("Route issues", stepIssues.size());
+            for (String issue : stepIssues) {
+                telemetry.addLine(issue);
+            }
+            return;
+        }
+        if (!stepIssues.isEmpty()) {
+            telemetry.addData("Latest step issue", stepIssues.get(stepIssues.size() - 1));
+        }
         telemetry.addData("Step", "%d of %d: %s", Math.min(stepNumber + 1, route == null ? 0 : route.length),
                 route == null ? 0 : route.length,
                 route != null && stepNumber < route.length ? route[stepNumber] : "-");
         telemetry.addData("Seconds", "%.1f", now);
-        telemetry.addData("Ticks left / right", "%d / %d",
-                robot.leftDrive.getCurrentPosition(), robot.rightDrive.getCurrentPosition());
-        telemetry.addData("Tag range inches / bearing degrees", "%.1f / %.1f", aim.range, aim.bearing);
-        telemetry.addData("Launcher ticks/second", launcher.speed());
+    }
+
+    /** Report a failed step if needed, then start the next one. */
+    private void advanceStep(String problem) {
+        if (!problem.isEmpty()) {
+            recordStepIssue(problem);
+        }
+        stepNumber++;
+        beginStep();
+    }
+
+    private void recordStepIssue(String problem) {
+        stepIssues.add(String.format("Step %d (%s): %s", stepNumber + 1, route[stepNumber], problem));
     }
 
     /** Give the command for the current step ONCE. When the list is finished, we are DONE. */
@@ -200,8 +231,11 @@ public class AutoFollowRoute extends OpMode {
 
     /** Stop everything and remember why. */
     private void fail(String message) {
-        state = State.FAULT;
         note = message;
+        if (state != State.FAULT) {
+            recordStepIssue(message);
+        }
+        state = State.FAULT;
         if (launcher != null) {
             launcher.stop();
         }
@@ -228,32 +262,40 @@ public class AutoFollowRoute extends OpMode {
     private void chooseRoute() {
         selection.update(gamepad1, true);
         if (gamepad1.a && !gamepad1.b) {
-            startB = false;
-            startChosen = true;
+            routeB = false;
         }
         if (gamepad1.b && !gamepad1.a) {
-            startB = true;
-            startChosen = true;
+            routeB = true;
         }
         if (gamepad1.x && !wasX) {
             dryRun = !dryRun;
         }
         wasX = gamepad1.x;
-        route = Routes.select(selection.targetName(), startB);
-        aim.setTarget(selection.targetName());
-        aim.update(false);
+        route = Routes.select(selection.targetName(), routeB);
+        if (route == null) {
+            route = Routes.LEAVE_ONLY;
+        }
+        aim.update(selection, false);
     }
 
     private void showChoices() {
-        telemetry.addLine("D-pad LEFT/RIGHT: red/blue.  UP/DOWN: SCORING (far side) / AUDIENCE cell.");
-        telemetry.addLine("A: start A.  B: start B.  X: dry run on/off.");
+        String whyNot = Drive.whyNotReady(heading);
+        telemetry.addData("READY", !whyNot.isEmpty() ? "NO. " + whyNot.replace("Not moving: ", "")
+                : selection.ready() ? "YES" : "YES, but Leave only: pick alliance and cell");
+        if (!aim.present()) {
+            telemetry.addLine("CAMERA MISSING: the route still drives, but shots are skipped");
+        }
+        telemetry.addLine(TargetSelection.DPAD_HELP);
+        telemetry.addLine("A: Leave (default).  B: Leave + Park.  X: dry run on/off for shots.");
         telemetry.addData("Alliance / cell", "%s / %s", selection.allianceLabel(), selection.cellLabel());
-        telemetry.addData("Start", !startChosen ? "NOT SELECTED" : startB ? "B" : "A");
-        telemetry.addData("Shooting", dryRun ? "DRY RUN: aims but does not shoot" : "ON");
-        telemetry.addData("Route", route == null ? "Choose alliance and cell" : java.util.Arrays.toString(route));
-        telemetry.addData("Tag range inches / bearing degrees now", "%.1f / %.1f", aim.range, aim.bearing);
-        telemetry.addData("Speed table covers this range", ShooterCalibration.covers(aim.range));
-        telemetry.addData("Speed table problem", ShooterCalibration.tableProblem());
-        telemetry.addData("Heading (degrees, clockwise)", "%.1f", heading.degrees());
+        telemetry.addData("Route " + (routeB ? "B" : "A"), java.util.Arrays.toString(route));
+        boolean hasShot = java.util.Arrays.stream(route).anyMatch(step -> step.kind == Routes.Kind.AIM_AND_SHOOT);
+        if (hasShot) {
+            telemetry.addData("Shooting", dryRun ? "DRY RUN" : "ON");
+            String tableProblem = ShooterCalibration.tableProblem();
+            if (!tableProblem.isEmpty()) {
+                telemetry.addData("Speed table problem", tableProblem);
+            }
+        }
     }
 }
