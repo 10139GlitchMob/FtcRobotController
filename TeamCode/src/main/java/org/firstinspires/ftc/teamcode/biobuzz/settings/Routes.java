@@ -30,7 +30,12 @@ public final class Routes {
             drive(LEAVE_INCHES),
     };
     public static final Step[] RED_AUDIENCE_A = {
-            drive(LEAVE_INCHES),
+            drive(96),
+            drive(12),
+            turn(-90),
+            drive(25),
+            turn(90),
+            aimAndShoot(),
     };
     public static final Step[] RED_AUDIENCE_B = {
             drive(LEAVE_INCHES),
