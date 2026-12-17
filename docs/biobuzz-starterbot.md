@@ -35,7 +35,7 @@ configuration exactly.
 | Drive motors | `left_drive` (forward), `right_drive` (reverse) |
 | Launcher | `launcher` |
 | Feeder | `windmill` servo |
-| Intake | `intake` motor, `left_intake_servo`, `right_intake_servo` (reverse) |
+| Intake | `intake` motor, `left_intake_servo` (reverse), `right_intake_servo` (forward) |
 | Heading sensor | `imu` (the Control Hub's) |
 | Camera, for camera programs | `Webcam 1` |
 
@@ -151,7 +151,10 @@ Rules worth knowing:
   reports why, and tries the next step from where the robot ended up. Each move
   still needs a usable IMU heading.
 - **A straight drive finishes** once both wheel encoders stay within ½ inch of
-  their targets for ¼ second. Heading correction runs during travel. Turns finish
+  their targets for ¼ second, or once the robot has stopped within 2 inches of
+  them for 0.3 second (a long drive often coasts a little past). The last few
+  inches get at least 15% power so a small correction still moves the robot.
+  Heading correction runs during travel. Turns finish
   when the heading stays within 2° of its target for ¼ second.
 - **The program stops itself at 28 seconds.** Budget for each step's timeout and
   about 12 seconds for an `aimAndShoot()`.
