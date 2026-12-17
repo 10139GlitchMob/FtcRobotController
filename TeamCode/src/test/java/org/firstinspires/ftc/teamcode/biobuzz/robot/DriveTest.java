@@ -95,6 +95,54 @@ public class DriveTest {
     }
 
     @Test
+    public void longDriveThatStopsJustPastItsTargetFinishesWithoutTimingOut() {
+        TestHardware.Motor left = new TestHardware.Motor();
+        TestHardware.Motor right = new TestHardware.Motor();
+        Drive drive = new Drive(TestHardware.robot(left, right), new TestHardware.FakeHeading());
+        drive.driveInches(96, 0);
+        assertEquals(Drive.Result.RUNNING, drive.update(1));
+
+        // The robot coasts 1.5 in past and sits there. The small correction still gets enough power to move.
+        int overshootTicks = (int) Math.round(1.5 * Drive.TICKS_PER_INCH);
+        left.position = drive.leftTargetTicks() + overshootTicks;
+        right.position = drive.rightTargetTicks() + overshootTicks;
+        assertEquals(Drive.Result.RUNNING, drive.update(5));
+        assertEquals(-Drive.MINIMUM_DRIVE_POWER, left.power, 1e-9);
+        assertEquals(-Drive.MINIMUM_DRIVE_POWER, right.power, 1e-9);
+        assertEquals(Drive.Result.RUNNING, drive.update(5.2));
+        assertEquals(Drive.Result.RUNNING, drive.update(5.4));
+        assertEquals(Drive.Result.DONE, drive.update(5.6));
+        assertEquals(0, left.power, 0);
+        assertEquals(0, right.power, 0);
+    }
+
+    @Test
+    public void driveStoppedWellShortKeepsPushingAndMovingDriveDoesNotFinishEarly() {
+        TestHardware.Motor left = new TestHardware.Motor();
+        TestHardware.Motor right = new TestHardware.Motor();
+        Drive drive = new Drive(TestHardware.robot(left, right), new TestHardware.FakeHeading());
+        drive.driveInches(48, 0);
+
+        // Stopped 5 in short: too far to call done, so it keeps pushing forward.
+        int shortTicks = (int) Math.round(5 * Drive.TICKS_PER_INCH);
+        left.position = drive.leftTargetTicks() - shortTicks;
+        right.position = drive.rightTargetTicks() - shortTicks;
+        for (double t = 1; t < 2; t += 0.1) {
+            assertEquals(Drive.Result.RUNNING, drive.update(t));
+        }
+        assertEquals(5 * Drive.DISTANCE_PROPORTIONAL_GAIN, left.power, 0.01);
+
+        // Rolling through the last inch and a half at a steady speed does not count as stopped.
+        left.position = drive.leftTargetTicks() - 70;
+        right.position = drive.rightTargetTicks() - 70;
+        for (double t = 3; t < 3.4; t += 0.02) {
+            assertEquals(Drive.Result.RUNNING, drive.update(t));
+            left.position += 1;
+            right.position += 1;
+        }
+    }
+
+    @Test
     public void turnCorrectsSmallErrorsAndCutsPowerInsideTolerance() {
         TestHardware.Motor left = new TestHardware.Motor();
         TestHardware.Motor right = new TestHardware.Motor();

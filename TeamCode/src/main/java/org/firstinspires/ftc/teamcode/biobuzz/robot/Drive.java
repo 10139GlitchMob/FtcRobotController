@@ -60,6 +60,15 @@ public final class Drive {
     // The robot must stay inside its tolerance this long before a command counts as DONE.
     private static final double SETTLE_SECONDS = 0.25;
     private static final double DISTANCE_TOLERANCE_INCHES = 0.5;
+    // Minimum power that still moves the robot when a wheel is a little short of, or past, its target.
+    // Without it, the last inch or two asks for so little power that the robot sits still until the timeout.
+    static final double MINIMUM_DRIVE_POWER = 0.15;
+    // A drive also counts as DONE once the robot has stopped this close to its target. Long, fast
+    // drives often coast an inch or two past, and chasing that last bit is not worth the time.
+    static final double CLOSE_ENOUGH_INCHES = 2.0;
+    // "Stopped" means both wheels are moving slower than this, for STOPPED_SECONDS.
+    private static final double STOPPED_INCHES_PER_SECOND = 1.0;
+    private static final double STOPPED_SECONDS = 0.3;
     private static final double MAXIMUM_HEADING_CORRECTION_POWER = 0.10;
 
     // An enum gives names to the three possible outcomes of update().
@@ -84,6 +93,11 @@ public final class Drive {
     private double maximumCommandPower;
     private Result result = Result.DONE;
     private final HeldFor arrived = new HeldFor();
+    private final HeldFor stoppedCloseEnough = new HeldFor();
+    // Encoder readings and time from the previous update(), to tell whether the wheels are still moving.
+    private int lastLeftTicks;
+    private int lastRightTicks;
+    private double lastUpdateSeconds;
     private String reason = "";
 
     public Drive(StarterRobot robot, Heading.Source headingSensor) {
@@ -207,6 +221,10 @@ public final class Drive {
                 + Math.max(0, Math.abs(inches) - SHORT_DRIVE_INCHES) / EXTRA_DRIVE_INCHES_PER_SECOND;
         maximumCommandPower = requestedPower;
         arrived.reset();
+        stoppedCloseEnough.reset();
+        lastLeftTicks = leftMotor.getCurrentPosition();
+        lastRightTicks = rightMotor.getCurrentPosition();
+        lastUpdateSeconds = now;
         reason = "";
         result = Result.RUNNING;
     }
@@ -222,8 +240,11 @@ public final class Drive {
             return fault("Heading sensor (IMU) missing/stale: stop and reinitialize");
         }
         double headingErrorDegrees = Heading.wrap(goalHeading - yaw);
-        double leftErrorInches = (leftTargetTicks - leftMotor.getCurrentPosition()) / TICKS_PER_INCH;
-        double rightErrorInches = (rightTargetTicks - rightMotor.getCurrentPosition()) / TICKS_PER_INCH;
+        int leftTicks = leftMotor.getCurrentPosition();
+        int rightTicks = rightMotor.getCurrentPosition();
+        double leftErrorInches = (leftTargetTicks - leftTicks) / TICKS_PER_INCH;
+        double rightErrorInches = (rightTargetTicks - rightTicks) / TICKS_PER_INCH;
+        boolean wheelsStopped = wheelsStopped(leftTicks, rightTicks, now);
         if (now - commandStartedSeconds >= commandTimeoutSeconds) {
             return fault(turning
                     ? String.format("Turn timeout: heading %.1f deg, target %.1f deg", yaw, goalHeading)
@@ -236,6 +257,13 @@ public final class Drive {
         // A turn finishes on heading. A straight drive finishes on both wheel distances.
         boolean withinTolerance = turning ? headingReached : distanceReached;
         if (arrived.longEnough(now, withinTolerance, SETTLE_SECONDS)) {
+            stop();
+            return result;
+        }
+        // A straight drive that has stopped a little short or a little past its target is done too.
+        boolean closeEnough = Math.abs(leftErrorInches) <= CLOSE_ENOUGH_INCHES
+                && Math.abs(rightErrorInches) <= CLOSE_ENOUGH_INCHES;
+        if (!turning && stoppedCloseEnough.longEnough(now, closeEnough && wheelsStopped, STOPPED_SECONDS)) {
             stop();
             return result;
         }
@@ -271,8 +299,22 @@ public final class Drive {
         if (Math.abs(errorInches) <= DISTANCE_TOLERANCE_INCHES) {
             return 0;
         }
-        double requestedPower = errorInches * DISTANCE_PROPORTIONAL_GAIN;
-        return Math.max(-maximumCommandPower, Math.min(maximumCommandPower, requestedPower));
+        double requestedPower = Math.abs(errorInches) * DISTANCE_PROPORTIONAL_GAIN;
+        double power = Math.min(maximumCommandPower, Math.max(MINIMUM_DRIVE_POWER, requestedPower));
+        return Math.copySign(power, errorInches);
+    }
+
+    /** True when both wheels moved slower than STOPPED_INCHES_PER_SECOND since the last update. */
+    private boolean wheelsStopped(int leftTicks, int rightTicks, double now) {
+        double seconds = now - lastUpdateSeconds;
+        double fastestTicks = Math.max(Math.abs(leftTicks - lastLeftTicks), Math.abs(rightTicks - lastRightTicks));
+        lastLeftTicks = leftTicks;
+        lastRightTicks = rightTicks;
+        lastUpdateSeconds = now;
+        if (seconds <= 0) {
+            return false;
+        }
+        return fastestTicks / TICKS_PER_INCH / seconds < STOPPED_INCHES_PER_SECOND;
     }
 
     public void stop() {
